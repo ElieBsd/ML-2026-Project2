@@ -1,0 +1,68 @@
+# Is a detector fixed in one session fooled by originals of another session?
+# A detector is fixed in a reference condition (codebook, conformal threshold, and an ORACLE
+# logistic regression trained on development originals and fakes of that condition), then
+# applied to ORIGINALS of other scans, print runs, sessions and captures. No test fake is read:
+# the only fakes are those of Indigo templates 1..288 and of batch_cdp group 0.
+data_dir: dataset
+seed: 0                      # draw of blocks E, M, S; folds of the classifiers
+mu: 0.01                     # masked_hamming: patterns with P_b <= mu (thesis p. 107)
+alphas: [0.05]               # target P_miss of the threshold set on reference originals
+sizes: {E: 50, M: 150}       # Indigo: codebook (E) and binned_mahalanobis fit (M)
+S_share: 0.5                 # Indigo: share of the other templates >= 289 used for the threshold
+Cs: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0]   # oracle: grid of the inverse penalty C
+n_splits: 5                  # folds grouped by template (choice of C, session classifier)
+session_classifier_C: 1.0    # logistic "reference session against target session"
+
+indigo:
+  - name: HPI55_session0
+    reference: base_original_HPI55          # session 0, print run 1, scan 1
+    fakes: [base_fake_HPI55_EHPI55, base_fake_HPI55_EHPI76]   # reprinted on the same printer
+    targets:
+      same_file: [base_original_HPI55]
+      other_scan: [variability_HPI55_session0_print1_scan2, variability_HPI55_session0_print1_scan3]
+      session_1: [variability_HPI55_session1_print1_scan1, variability_HPI55_session1_print2_scan1,
+        variability_HPI55_session1_print3_scan1, variability_HPI55_session1_print4_scan1,
+        variability_HPI55_session1_print5_scan1, variability_HPI55_session1_print6_scan1,
+        variability_HPI55_session1_print7_scan1, variability_HPI55_session1_print8_scan1,
+        variability_HPI55_session1_print9_scan1, variability_HPI55_session1_print10_scan1]
+      session_2: [variability_HPI55_session2_print1_scan1]
+  - name: HPI76_session0
+    reference: base_original_HPI76
+    fakes: [base_fake_HPI76_EHPI55, base_fake_HPI76_EHPI76]
+    targets:
+      same_file: [base_original_HPI76]
+      other_scan: [variability_HPI76_session0_print1_scan2, variability_HPI76_session0_print1_scan3]
+      session_1: [variability_HPI76_session1_print1_scan1, variability_HPI76_session1_print2_scan1,
+        variability_HPI76_session1_print3_scan1]
+      session_2: [variability_HPI76_session2_print1_scan1]
+  - name: iPhone_capture1
+    reference: mobile_original_iPhone12Pro_run1
+    fakes: [mobile_fake_EHPI55_iPhone12Pro_run1]
+    targets:
+      same_file: [mobile_original_iPhone12Pro_run1]
+      other_capture: [mobile_original_iPhone12Pro_run2, mobile_original_iPhone12Pro_run3,
+        mobile_original_iPhone12Pro_run4, mobile_original_iPhone12Pro_run5,
+        mobile_original_iPhone12Pro_run6]
+  - name: Samsung_capture1
+    reference: mobile_original_SamsungGN20U_run1
+    fakes: [mobile_fake_EHPI55_SamsungGN20U_run1]
+    targets:
+      same_file: [mobile_original_SamsungGN20U_run1]
+      other_capture: [mobile_original_SamsungGN20U_run2, mobile_original_SamsungGN20U_run3,
+        mobile_original_SamsungGN20U_run4, mobile_original_SamsungGN20U_run5,
+        mobile_original_SamsungGN20U_run6]
+
+# Scantrust: reference = batch_cdp session (blocks fixed in the script: E = 50 first copies
+# of group 1, M = group 2, S = groups 3 and 4, oracle trained on group 0 and its three
+# attacks); target = the unique_cdp originals of templates 1..3500 (the other session).
+scantrust:
+  attacks: [otsu, otsu+unsharp, deep+unsharp]
+
+# Written down on 2026-11-10, before any run: on HPI76, the logistic regression trained on
+# originals and fakes of session 0 rejects more than half of the originals of every target
+# of another session.
+prediction:
+  reference: HPI76_session0
+  changes: [session_1, session_2]
+  alpha: 0.05
+  min_rejected: 0.5
