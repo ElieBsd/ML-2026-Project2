@@ -1,0 +1,54 @@
+# Small convolutional network trained on real fakes: ORACLE reference, not a fake-free method.
+# Same conditions, images, blocks and thresholds as the logistic regression of c3c_oracle.py;
+# the network replaces the logistic regression on the 8 per-class deviations.
+data_dir: dataset
+seed: 0                      # draw of block E (as the logistic run), model seeds, bootstrap
+n_boot: 2000                 # bootstrap over templates (batch_cdp)
+mu: 0.01                     # masked_hamming, only for the check against the logistic result
+# Copied from configs/c3c.yaml (a test checks they are equal): same conditions and blocks.
+indigo:
+  mobile: {devices: [iPhone12Pro, SamsungGN20U], capture: 1, estimate: EHPI55, alphas: [0.01, 0.05]}
+  scanner:
+    printers: [HPI55, HPI76]   # printer of the originals
+    # fake types: [printer that reprinted the fake, prints the estimate was made from]
+    fakes: [[HPI55, EHPI55], [HPI55, EHPI76], [HPI76, EHPI55], [HPI76, EHPI76]]
+    alphas: [0.05]
+scantrust:
+  batch_attacks: [otsu, otsu+unsharp, deep+unsharp]     # judged
+  unique_attacks: [otsu, otsu+unsharp, deep, deep+unsharp]   # training of the other-session row
+  alphas: [0.05, 0.10]
+rows:                        # the rows of the logistic run that Table 1 reads
+  mobile: [own, other]       # trained on the judged phone, and on the other phone
+  scanner: [per_type, all]   # the 4 one-type rows and the all-types row, each judged on all types
+  batch: [otsu+unsharp, deep+unsharp, all]
+  other_session: true        # trained on unique 3551..4000, judged on batch
+model:
+  input: [template, flips, codebook]   # three maps of the interior symbols
+  # Widths of convolutions 1-2, 3-4 and 5. Time of one training epoch on 476 random inputs of
+  # 3 x 226 x 226 (Apple M2, CPU, 4 threads, 2026-12-01): S8 7.1 s, S16 14.2 s, S32 31.4 to
+  # 32.2 s. All three are kept, decided before any run: the runs are made overnight, so the
+  # longer training time of S32 is not a constraint.
+  variants: {S8: [8, 16, 32], S16: [16, 32, 64], S32: [32, 64, 128]}
+  chosen: null               # written by hand from the development selection, before the freeze commit
+train:
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 32
+  max_epochs: 40
+  patience: 6                # epochs without a better validation loss before stopping
+  val_folds: 5               # one fold of 5, grouped by template, for early stopping
+  device: cpu                # deterministic runs
+  threads: 4
+  # Every network is trained once per replicate, with its own seed (replicate 0 has the
+  # seed of a single run). Results give the median over the replicates and their range;
+  # the selection averages the replicates.
+  seeds: [0, 1, 2]
+# Development only: the variant with the smallest balanced log-loss of the judged images,
+# averaged over the same-condition cells; within the tie, the smallest variant.
+selection: {criterion: balanced_log_loss, relation: same, tie: 0.0001}
+# Results of the logistic run on the same images: the fake-free scores and the training
+# sets must match them before any network is trained (required at the test stage).
+c3c_reference:
+  dev: results/c3c_cd5dc7c7.json
+  test: results/c3c_22649601_test.json
+freeze_commit: null          # --stage test refuses to run without it
