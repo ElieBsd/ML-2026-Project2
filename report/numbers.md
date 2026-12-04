@@ -1,0 +1,636 @@
+# Numbers of the report with their 95 % intervals
+
+Written by `python -m experiments.report_numbers` from the result files below; do not edit by hand. Rates in %. Intervals: Clopper-Pearson, 95 %. Target P_miss 5 % unless stated.
+
+## Inputs
+
+| experiment | file | commit |
+|---|---|---|
+| c2a | c2a_0e700071.json | fede38d |
+| c2b | c2b_b31c53db.json | a333c0b |
+| c2a_fakes | c2a_fakes_cf4473d8_test.json | d9b576a |
+
+## A threshold set on originals, applied to another condition
+
+Realized P_miss of the fixed threshold. Per group, the range over pairs and the lowest and highest bounds of their intervals.
+
+| change | group | pairs | `hamming` | `masked_hamming` |
+|---|---|---|---|---|
+| none (same file, other templates) | HPI55_session1 | 10 | 3.9 to 6.1 (CI from 2.6 to 8.1) | 2.6 to 9.0 (CI from 1.6 to 11.2) |
+| none (same file, other templates) | HPI76_session1 | 3 | 3.5 to 7.0 (CI from 2.3 to 9.0) | 4.7 to 6.6 (CI from 3.4 to 8.6) |
+| none (same file, other templates) | iPhone | 6 | 3.8 to 6.7 (CI from 2.6 to 8.7) | 4.3 to 8.3 (CI from 3.0 to 10.4) |
+| none (same file, other templates) | Samsung | 6 | 3.2 to 5.8 (CI from 2.1 to 7.7) | 3.5 to 6.5 (CI from 2.4 to 8.4) |
+| other pages | HPI55_session1 | 3 | 4.5 to 7.4 (CI from 3.1 to 9.5) | 2.1 to 7.1 (CI from 1.2 to 9.2) |
+| other scan | HPI55_session1_print1 | 12 | 0.25 to 14.3 (CI from 0.03 to 17.0) | 0.89 to 15.5 (CI from 0.36 to 18.3) |
+| other capture | iPhone | 30 | 0.38 to 15.3 (CI from 0.08 to 18.0) | 2.4 to 8.6 (CI from 1.5 to 10.8) |
+| other capture | Samsung | 30 | 1.9 to 8.0 (CI from 1.1 to 10.1) | 2.4 to 8.1 (CI from 1.5 to 10.2) |
+| other print run | HPI55_session1 | 90 | 0.0 to 29.9 (CI from 0.0 to 33.2) | 1.1 to 16.3 (CI from 0.52 to 19.1) |
+| other print run | HPI76_session1 | 6 | 3.4 to 7.8 (CI from 2.3 to 9.9) | 4.4 to 8.0 (CI from 3.1 to 10.2) |
+| other session | HPI55_1_to_0 | 10 | 20.8 to 47.2 (CI from 16.9 to 52.3) | 3.8 to 9.9 (CI from 2.1 to 13.3) |
+| other session | HPI55_1_to_2 | 10 | 45.6 to 94.5 (CI from 41.7 to 96.1) | 8.4 to 17.4 (CI from 6.4 to 20.6) |
+| other session | HPI55_0_to_1 | 9 | 0.0 to 0.64 (CI from 0.0 to 1.5) | 5.0 to 10.6 (CI from 3.6 to 13.0) |
+| other session | HPI55_0_to_2 | 3 | 3.9 to 58.4 (CI from 2.6 to 62.1) | 10.6 to 17.1 (CI from 8.4 to 20.1) |
+| other session | HPI76_1_to_0 | 3 | 31.5 to 33.7 (CI from 26.9 to 38.5) | 4.9 to 8.2 (CI from 3.0 to 11.4) |
+| other session | HPI76_1_to_2 | 3 | 48.3 to 58.8 (CI from 44.7 to 62.3) | 18.9 to 24.5 (CI from 16.2 to 27.6) |
+| other session | HPI76_0_to_1 | 9 | 0.13 to 1.5 (CI from 0.00 to 2.6) | 18.0 to 37.2 (CI from 15.4 to 40.7) |
+| other session | HPI76_0_to_2 | 3 | 7.6 to 25.6 (CI from 5.9 to 28.8) | 63.2 to 89.6 (CI from 59.8 to 91.6) |
+| other printer | HPI55_to_HPI76 | 12 | 0.0 to 1.9 (CI from 0.0 to 3.1) | 99.9 to 100.0 (CI from 99.3 to 100.0) |
+| other printer | HPI76_to_HPI55 | 12 | 12.7 to 44.1 (CI from 10.5 to 47.6) | 9.0 to 22.9 (CI from 7.1 to 26.0) |
+| other phone | iPhone_to_Samsung | 9 | 27.3 to 50.9 (CI from 24.3 to 54.4) | 46.3 to 50.9 (CI from 42.8 to 54.4) |
+| other phone | Samsung_to_iPhone | 9 | 0.13 to 0.89 (CI from 0.00 to 1.8) | 0.13 to 0.89 (CI from 0.00 to 1.8) |
+| Scantrust, same session (unique_cdp) | unique | 10 | 3.9 to 6.4 (CI from 2.8 to 8.1) | 4.0 to 7.3 (CI from 2.9 to 9.1) |
+| Scantrust, other group of sheets (batch_cdp) | batch | 20 | 0.0 to 29.6, no CI (rate per template) | 0.20 to 25.6, no CI (rate per template) |
+| Scantrust, other session | unique_to_batch | 10 | 51.0 to 55.6, no CI (rate per template) | 58.7 to 67.7, no CI (rate per template) |
+| Scantrust, other session | batch_to_unique | 5 | 0.0 to 0.31 (CI from 0.0 to 0.56) | 0.26 to 1.2 (CI from 0.12 to 1.6) |
+
+### After recalibration on K = 100 originals of the target
+
+Over all draws of all pairs of a change. On batch_cdp the threshold is redone on whole templates, so the Beta band of K images does not apply.
+
+| change | score | pairs | draws | mean | q10 to q90 | Beta band 90 % | % of draws in band |
+|---|---|---|---|---|---|---|---|
+| none (same file, other templates) | `hamming` | 25 | 1250 | 4.9 | 2.2 to 8.1 | [2.0, 8.9] | 85.9 |
+| none (same file, other templates) | `masked_hamming` | 25 | 1250 | 4.9 | 2.2 to 8.1 | [2.0, 8.9] | 86.5 |
+| other pages | `hamming` | 3 | 150 | 4.7 | 2.3 to 7.5 | [2.0, 8.9] | 85.3 |
+| other pages | `masked_hamming` | 3 | 150 | 4.9 | 2.3 to 7.8 | [2.0, 8.9] | 87.3 |
+| other scan | `hamming` | 12 | 600 | 5.0 | 2.3 to 8.3 | [2.0, 8.9] | 87.7 |
+| other scan | `masked_hamming` | 12 | 600 | 4.9 | 2.2 to 7.9 | [2.0, 8.9] | 87.5 |
+| other capture | `hamming` | 60 | 3000 | 5.0 | 2.3 to 8.1 | [2.0, 8.9] | 88.1 |
+| other capture | `masked_hamming` | 60 | 3000 | 4.9 | 2.2 to 8.0 | [2.0, 8.9] | 86.7 |
+| other print run | `hamming` | 96 | 4800 | 4.9 | 2.3 to 7.9 | [2.0, 8.9] | 88.1 |
+| other print run | `masked_hamming` | 96 | 4800 | 5.0 | 2.3 to 8.1 | [2.0, 8.9] | 87.3 |
+| other session | `hamming` | 50 | 2500 | 5.0 | 2.2 to 8.2 | [2.0, 8.9] | 87.2 |
+| other session | `masked_hamming` | 50 | 2500 | 4.9 | 2.2 to 8.0 | [2.0, 8.9] | 86.8 |
+| other printer | `hamming` | 24 | 1200 | 4.9 | 2.3 to 7.8 | [2.0, 8.9] | 89.8 |
+| other printer | `masked_hamming` | 24 | 1200 | 4.9 | 2.3 to 7.7 | [2.0, 8.9] | 88.2 |
+| other phone | `hamming` | 18 | 900 | 5.0 | 2.2 to 8.3 | [2.0, 8.9] | 88.3 |
+| other phone | `masked_hamming` | 18 | 900 | 5.0 | 2.2 to 7.8 | [2.0, 8.9] | 87.3 |
+| Scantrust, same session (unique_cdp) | `hamming` | 10 | 500 | 4.6 | 2.4 to 7.2 | [2.0, 8.9] | 90.4 |
+| Scantrust, same session (unique_cdp) | `masked_hamming` | 10 | 500 | 4.9 | 2.4 to 7.9 | [2.0, 8.9] | 88.2 |
+| Scantrust, other group of sheets (batch_cdp) | `hamming` | 20 | 1000 | 7.1 | 1.0 to 16.0 | [2.0, 8.9], not valid (2 templates) | 53.7 |
+| Scantrust, other group of sheets (batch_cdp) | `masked_hamming` | 20 | 1000 | 5.9 | 2.0 to 10.8 | [2.0, 8.9], not valid (2 templates) | 72.5 |
+| Scantrust, other session, unique_to_batch | `hamming` | 10 | 500 | 8.9 | 1.0 to 17.5 | [2.0, 8.9], not valid (2 templates) | 28.2 |
+| Scantrust, other session, unique_to_batch | `masked_hamming` | 10 | 500 | 6.9 | 1.2 to 13.8 | [2.0, 8.9], not valid (2 templates) | 56.2 |
+| Scantrust, other session, batch_to_unique | `hamming` | 5 | 250 | 4.4 | 2.1 to 7.1 | [2.0, 8.9] | 88.0 |
+| Scantrust, other session, batch_to_unique | `masked_hamming` | 5 | 250 | 5.1 | 2.6 to 8.0 | [2.0, 8.9] | 89.2 |
+
+## Every pair
+
+### none (same file, other templates)
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print1_scan1 | 754 | 6.1 [4.5, 8.1] | 5.4 [3.9, 7.3] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print2_scan1 | 780 | 5.1 [3.7, 6.9] | 4.4 [3.0, 6.0] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print3_scan1 | 767 | 4.3 [3.0, 6.0] | 5.3 [3.9, 7.2] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print4_scan1 | 788 | 5.3 [3.9, 7.1] | 9.0 [7.1, 11.2] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print5_scan1 | 779 | 3.9 [2.6, 5.5] | 2.6 [1.6, 3.9] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print6_scan1 | 789 | 5.1 [3.6, 6.8] | 3.8 [2.6, 5.4] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print7_scan1 | 785 | 4.5 [3.1, 6.1] | 6.4 [4.8, 8.3] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print8_scan1 | 785 | 4.2 [2.9, 5.9] | 4.3 [3.0, 6.0] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print9_scan1 | 786 | 4.2 [2.9, 5.8] | 5.7 [4.2, 7.6] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print10_scan1 | 787 | 4.4 [3.1, 6.1] | 5.0 [3.5, 6.7] |
+| HPI76_session1 | variability_HPI76_session1_print1_scan1 | variability_HPI76_session1_print1_scan1 | 780 | 3.5 [2.3, 5.0] | 4.7 [3.4, 6.5] |
+| HPI76_session1 | variability_HPI76_session1_print2_scan1 | variability_HPI76_session1_print2_scan1 | 789 | 4.7 [3.3, 6.4] | 6.6 [5.0, 8.6] |
+| HPI76_session1 | variability_HPI76_session1_print3_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 7.0 [5.3, 9.0] | 4.8 [3.4, 6.5] |
+| iPhone | mobile_original_iPhone12Pro_run1 | mobile_original_iPhone12Pro_run1 | 785 | 6.2 [4.7, 8.2] | 5.2 [3.8, 7.0] |
+| iPhone | mobile_original_iPhone12Pro_run2 | mobile_original_iPhone12Pro_run2 | 785 | 4.1 [2.8, 5.7] | 5.6 [4.1, 7.5] |
+| iPhone | mobile_original_iPhone12Pro_run3 | mobile_original_iPhone12Pro_run3 | 785 | 6.2 [4.7, 8.2] | 4.3 [3.0, 6.0] |
+| iPhone | mobile_original_iPhone12Pro_run4 | mobile_original_iPhone12Pro_run4 | 784 | 3.8 [2.6, 5.4] | 5.4 [3.9, 7.2] |
+| iPhone | mobile_original_iPhone12Pro_run5 | mobile_original_iPhone12Pro_run5 | 788 | 6.7 [5.1, 8.7] | 7.1 [5.4, 9.1] |
+| iPhone | mobile_original_iPhone12Pro_run6 | mobile_original_iPhone12Pro_run6 | 785 | 4.8 [3.4, 6.6] | 8.3 [6.4, 10.4] |
+| Samsung | mobile_original_SamsungGN20U_run1 | mobile_original_SamsungGN20U_run1 | 790 | 3.9 [2.7, 5.5] | 4.7 [3.3, 6.4] |
+| Samsung | mobile_original_SamsungGN20U_run2 | mobile_original_SamsungGN20U_run2 | 787 | 3.4 [2.3, 5.0] | 4.1 [2.8, 5.7] |
+| Samsung | mobile_original_SamsungGN20U_run3 | mobile_original_SamsungGN20U_run3 | 790 | 3.2 [2.1, 4.6] | 3.5 [2.4, 5.1] |
+| Samsung | mobile_original_SamsungGN20U_run4 | mobile_original_SamsungGN20U_run4 | 790 | 5.8 [4.3, 7.7] | 6.5 [4.8, 8.4] |
+| Samsung | mobile_original_SamsungGN20U_run5 | mobile_original_SamsungGN20U_run5 | 790 | 3.4 [2.3, 4.9] | 3.7 [2.5, 5.2] |
+| Samsung | mobile_original_SamsungGN20U_run6 | mobile_original_SamsungGN20U_run6 | 788 | 4.9 [3.5, 6.7] | 5.5 [4.0, 7.3] |
+
+### other pages
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print2_scan1 | 720 | 7.4 [5.6, 9.5] | 7.1 [5.3, 9.2] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print5_scan1 | 720 | 6.7 [5.0, 8.7] | 2.1 [1.2, 3.4] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print8_scan1 | 715 | 4.5 [3.1, 6.3] | 2.4 [1.4, 3.8] |
+
+### other scan
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print1_scan2 | 750 | 6.1 [4.5, 8.1] | 6.1 [4.5, 8.1] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print1_scan3 | 789 | 6.1 [4.5, 8.0] | 2.7 [1.7, 4.0] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print1_scan4 | 741 | 13.5 [11.1, 16.2] | 11.6 [9.4, 14.1] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan2 | variability_HPI55_session1_print1_scan1 | 760 | 6.1 [4.5, 8.0] | 2.9 [1.8, 4.3] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan2 | variability_HPI55_session1_print1_scan3 | 788 | 8.8 [6.9, 11.0] | 2.2 [1.3, 3.4] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan2 | variability_HPI55_session1_print1_scan4 | 735 | 14.3 [11.8, 17.0] | 8.7 [6.8, 11.0] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan3 | variability_HPI55_session1_print1_scan1 | 769 | 4.2 [2.9, 5.8] | 8.2 [6.4, 10.4] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan3 | variability_HPI55_session1_print1_scan2 | 755 | 4.1 [2.8, 5.8] | 9.9 [7.9, 12.3] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan3 | variability_HPI55_session1_print1_scan4 | 747 | 11.9 [9.7, 14.5] | 15.5 [13.0, 18.3] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan4 | variability_HPI55_session1_print1_scan1 | 768 | 0.91 [0.37, 1.9] | 1.7 [0.90, 2.9] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan4 | variability_HPI55_session1_print1_scan2 | 753 | 0.80 [0.29, 1.7] | 1.9 [1.0, 3.1] |
+| HPI55_session1_print1 | variability_HPI55_session1_print1_scan4 | variability_HPI55_session1_print1_scan3 | 788 | 0.25 [0.03, 0.91] | 0.89 [0.36, 1.8] |
+
+### other capture
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| iPhone | mobile_original_iPhone12Pro_run1 | mobile_original_iPhone12Pro_run2 | 785 | 3.1 [2.0, 4.5] | 4.2 [2.9, 5.9] |
+| iPhone | mobile_original_iPhone12Pro_run1 | mobile_original_iPhone12Pro_run3 | 787 | 3.4 [2.3, 5.0] | 5.5 [4.0, 7.3] |
+| iPhone | mobile_original_iPhone12Pro_run1 | mobile_original_iPhone12Pro_run4 | 788 | 8.0 [6.2, 10.1] | 6.3 [4.7, 8.3] |
+| iPhone | mobile_original_iPhone12Pro_run1 | mobile_original_iPhone12Pro_run5 | 789 | 10.9 [8.8, 13.3] | 7.4 [5.6, 9.4] |
+| iPhone | mobile_original_iPhone12Pro_run1 | mobile_original_iPhone12Pro_run6 | 787 | 4.8 [3.4, 6.6] | 5.7 [4.2, 7.6] |
+| iPhone | mobile_original_iPhone12Pro_run2 | mobile_original_iPhone12Pro_run1 | 788 | 7.6 [5.9, 9.7] | 5.8 [4.3, 7.7] |
+| iPhone | mobile_original_iPhone12Pro_run2 | mobile_original_iPhone12Pro_run3 | 786 | 3.2 [2.1, 4.7] | 6.0 [4.4, 7.9] |
+| iPhone | mobile_original_iPhone12Pro_run2 | mobile_original_iPhone12Pro_run4 | 788 | 9.8 [7.8, 12.1] | 7.1 [5.4, 9.1] |
+| iPhone | mobile_original_iPhone12Pro_run2 | mobile_original_iPhone12Pro_run5 | 788 | 12.4 [10.2, 14.9] | 6.9 [5.2, 8.8] |
+| iPhone | mobile_original_iPhone12Pro_run2 | mobile_original_iPhone12Pro_run6 | 788 | 6.5 [4.9, 8.4] | 5.8 [4.3, 7.7] |
+| iPhone | mobile_original_iPhone12Pro_run3 | mobile_original_iPhone12Pro_run1 | 786 | 9.0 [7.1, 11.3] | 4.8 [3.4, 6.6] |
+| iPhone | mobile_original_iPhone12Pro_run3 | mobile_original_iPhone12Pro_run2 | 787 | 6.2 [4.6, 8.1] | 4.1 [2.8, 5.7] |
+| iPhone | mobile_original_iPhone12Pro_run3 | mobile_original_iPhone12Pro_run4 | 786 | 13.6 [11.3, 16.2] | 7.5 [5.8, 9.6] |
+| iPhone | mobile_original_iPhone12Pro_run3 | mobile_original_iPhone12Pro_run5 | 789 | 15.3 [12.9, 18.0] | 6.6 [5.0, 8.6] |
+| iPhone | mobile_original_iPhone12Pro_run3 | mobile_original_iPhone12Pro_run6 | 788 | 9.3 [7.3, 11.5] | 6.7 [5.1, 8.7] |
+| iPhone | mobile_original_iPhone12Pro_run4 | mobile_original_iPhone12Pro_run1 | 788 | 1.3 [0.61, 2.3] | 3.6 [2.4, 5.1] |
+| iPhone | mobile_original_iPhone12Pro_run4 | mobile_original_iPhone12Pro_run2 | 785 | 0.38 [0.08, 1.1] | 3.1 [2.0, 4.5] |
+| iPhone | mobile_original_iPhone12Pro_run4 | mobile_original_iPhone12Pro_run3 | 787 | 0.64 [0.21, 1.5] | 3.4 [2.3, 5.0] |
+| iPhone | mobile_original_iPhone12Pro_run4 | mobile_original_iPhone12Pro_run5 | 788 | 4.2 [2.9, 5.8] | 4.6 [3.2, 6.3] |
+| iPhone | mobile_original_iPhone12Pro_run4 | mobile_original_iPhone12Pro_run6 | 787 | 1.3 [0.61, 2.3] | 2.4 [1.5, 3.7] |
+| iPhone | mobile_original_iPhone12Pro_run5 | mobile_original_iPhone12Pro_run1 | 787 | 3.4 [2.3, 5.0] | 5.2 [3.8, 7.0] |
+| iPhone | mobile_original_iPhone12Pro_run5 | mobile_original_iPhone12Pro_run2 | 788 | 2.3 [1.4, 3.6] | 4.4 [3.1, 6.1] |
+| iPhone | mobile_original_iPhone12Pro_run5 | mobile_original_iPhone12Pro_run3 | 789 | 1.6 [0.88, 2.8] | 4.3 [3.0, 6.0] |
+| iPhone | mobile_original_iPhone12Pro_run5 | mobile_original_iPhone12Pro_run4 | 788 | 4.8 [3.4, 6.6] | 6.7 [5.1, 8.7] |
+| iPhone | mobile_original_iPhone12Pro_run5 | mobile_original_iPhone12Pro_run6 | 785 | 3.4 [2.3, 5.0] | 5.2 [3.8, 7.0] |
+| iPhone | mobile_original_iPhone12Pro_run6 | mobile_original_iPhone12Pro_run1 | 787 | 4.7 [3.3, 6.4] | 7.1 [5.4, 9.1] |
+| iPhone | mobile_original_iPhone12Pro_run6 | mobile_original_iPhone12Pro_run2 | 788 | 3.3 [2.2, 4.8] | 6.0 [4.4, 7.9] |
+| iPhone | mobile_original_iPhone12Pro_run6 | mobile_original_iPhone12Pro_run3 | 789 | 2.7 [1.7, 4.0] | 6.5 [4.9, 8.4] |
+| iPhone | mobile_original_iPhone12Pro_run6 | mobile_original_iPhone12Pro_run4 | 787 | 8.3 [6.4, 10.4] | 8.6 [6.8, 10.8] |
+| iPhone | mobile_original_iPhone12Pro_run6 | mobile_original_iPhone12Pro_run5 | 788 | 9.9 [7.9, 12.2] | 7.9 [6.1, 10.0] |
+| Samsung | mobile_original_SamsungGN20U_run1 | mobile_original_SamsungGN20U_run2 | 787 | 3.3 [2.2, 4.8] | 4.2 [2.9, 5.8] |
+| Samsung | mobile_original_SamsungGN20U_run1 | mobile_original_SamsungGN20U_run3 | 790 | 2.2 [1.3, 3.4] | 2.4 [1.5, 3.7] |
+| Samsung | mobile_original_SamsungGN20U_run1 | mobile_original_SamsungGN20U_run4 | 790 | 2.7 [1.7, 4.0] | 2.9 [1.9, 4.3] |
+| Samsung | mobile_original_SamsungGN20U_run1 | mobile_original_SamsungGN20U_run5 | 790 | 2.3 [1.4, 3.6] | 2.4 [1.5, 3.7] |
+| Samsung | mobile_original_SamsungGN20U_run1 | mobile_original_SamsungGN20U_run6 | 788 | 1.9 [1.1, 3.1] | 2.7 [1.7, 4.0] |
+| Samsung | mobile_original_SamsungGN20U_run2 | mobile_original_SamsungGN20U_run1 | 790 | 4.3 [3.0, 6.0] | 4.4 [3.1, 6.1] |
+| Samsung | mobile_original_SamsungGN20U_run2 | mobile_original_SamsungGN20U_run3 | 790 | 2.7 [1.7, 4.0] | 2.8 [1.8, 4.2] |
+| Samsung | mobile_original_SamsungGN20U_run2 | mobile_original_SamsungGN20U_run4 | 790 | 2.7 [1.7, 4.0] | 2.7 [1.7, 4.0] |
+| Samsung | mobile_original_SamsungGN20U_run2 | mobile_original_SamsungGN20U_run5 | 790 | 2.4 [1.5, 3.7] | 2.4 [1.5, 3.7] |
+| Samsung | mobile_original_SamsungGN20U_run2 | mobile_original_SamsungGN20U_run6 | 790 | 2.3 [1.4, 3.6] | 3.0 [2.0, 4.5] |
+| Samsung | mobile_original_SamsungGN20U_run3 | mobile_original_SamsungGN20U_run1 | 790 | 7.0 [5.3, 9.0] | 6.8 [5.2, 8.8] |
+| Samsung | mobile_original_SamsungGN20U_run3 | mobile_original_SamsungGN20U_run2 | 787 | 5.1 [3.7, 6.9] | 5.3 [3.9, 7.1] |
+| Samsung | mobile_original_SamsungGN20U_run3 | mobile_original_SamsungGN20U_run4 | 790 | 3.4 [2.3, 4.9] | 3.8 [2.6, 5.4] |
+| Samsung | mobile_original_SamsungGN20U_run3 | mobile_original_SamsungGN20U_run5 | 790 | 3.2 [2.1, 4.6] | 3.5 [2.4, 5.1] |
+| Samsung | mobile_original_SamsungGN20U_run3 | mobile_original_SamsungGN20U_run6 | 789 | 4.9 [3.5, 6.7] | 5.6 [4.1, 7.4] |
+| Samsung | mobile_original_SamsungGN20U_run4 | mobile_original_SamsungGN20U_run1 | 790 | 7.7 [6.0, 9.8] | 6.7 [5.1, 8.7] |
+| Samsung | mobile_original_SamsungGN20U_run4 | mobile_original_SamsungGN20U_run2 | 789 | 8.0 [6.2, 10.1] | 8.1 [6.3, 10.2] |
+| Samsung | mobile_original_SamsungGN20U_run4 | mobile_original_SamsungGN20U_run3 | 790 | 4.6 [3.2, 6.3] | 4.9 [3.5, 6.7] |
+| Samsung | mobile_original_SamsungGN20U_run4 | mobile_original_SamsungGN20U_run5 | 790 | 5.1 [3.6, 6.8] | 5.8 [4.3, 7.7] |
+| Samsung | mobile_original_SamsungGN20U_run4 | mobile_original_SamsungGN20U_run6 | 789 | 7.6 [5.9, 9.7] | 7.1 [5.4, 9.1] |
+| Samsung | mobile_original_SamsungGN20U_run5 | mobile_original_SamsungGN20U_run1 | 790 | 6.3 [4.7, 8.3] | 6.5 [4.8, 8.4] |
+| Samsung | mobile_original_SamsungGN20U_run5 | mobile_original_SamsungGN20U_run2 | 789 | 5.2 [3.8, 7.0] | 5.3 [3.9, 7.1] |
+| Samsung | mobile_original_SamsungGN20U_run5 | mobile_original_SamsungGN20U_run3 | 790 | 4.2 [2.9, 5.8] | 4.2 [2.9, 5.8] |
+| Samsung | mobile_original_SamsungGN20U_run5 | mobile_original_SamsungGN20U_run4 | 790 | 3.7 [2.5, 5.2] | 3.8 [2.6, 5.4] |
+| Samsung | mobile_original_SamsungGN20U_run5 | mobile_original_SamsungGN20U_run6 | 789 | 5.6 [4.1, 7.4] | 5.1 [3.6, 6.8] |
+| Samsung | mobile_original_SamsungGN20U_run6 | mobile_original_SamsungGN20U_run1 | 790 | 6.3 [4.7, 8.3] | 7.0 [5.3, 9.0] |
+| Samsung | mobile_original_SamsungGN20U_run6 | mobile_original_SamsungGN20U_run2 | 789 | 4.8 [3.4, 6.6] | 5.6 [4.1, 7.4] |
+| Samsung | mobile_original_SamsungGN20U_run6 | mobile_original_SamsungGN20U_run3 | 790 | 3.3 [2.2, 4.8] | 3.7 [2.5, 5.2] |
+| Samsung | mobile_original_SamsungGN20U_run6 | mobile_original_SamsungGN20U_run4 | 790 | 3.3 [2.2, 4.8] | 3.5 [2.4, 5.1] |
+| Samsung | mobile_original_SamsungGN20U_run6 | mobile_original_SamsungGN20U_run5 | 790 | 3.5 [2.4, 5.1] | 3.8 [2.6, 5.4] |
+
+### other print run
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print2_scan1 | 787 | 5.8 [4.3, 7.7] | 2.8 [1.8, 4.2] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print3_scan1 | 774 | 24.8 [21.8, 28.0] | 3.0 [1.9, 4.4] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print4_scan1 | 788 | 14.0 [11.6, 16.6] | 2.2 [1.3, 3.4] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print5_scan1 | 784 | 2.9 [1.9, 4.4] | 4.1 [2.8, 5.7] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print6_scan1 | 789 | 5.7 [4.2, 7.6] | 4.6 [3.2, 6.3] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print7_scan1 | 787 | 9.8 [7.8, 12.1] | 4.8 [3.4, 6.6] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print8_scan1 | 786 | 14.8 [12.4, 17.4] | 3.1 [2.0, 4.5] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print9_scan1 | 789 | 11.9 [9.7, 14.4] | 4.7 [3.3, 6.4] |
+| HPI55_session1 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session1_print10_scan1 | 790 | 17.7 [15.1, 20.6] | 6.2 [4.6, 8.1] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print1_scan1 | 768 | 5.7 [4.2, 7.6] | 6.8 [5.1, 8.8] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print3_scan1 | 771 | 24.8 [21.8, 28.0] | 3.5 [2.3, 5.1] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print4_scan1 | 789 | 14.8 [12.4, 17.5] | 3.5 [2.4, 5.1] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print5_scan1 | 784 | 2.3 [1.4, 3.6] | 5.5 [4.0, 7.3] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print6_scan1 | 790 | 5.6 [4.1, 7.4] | 8.4 [6.5, 10.5] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print7_scan1 | 787 | 7.9 [6.1, 10.0] | 7.8 [6.0, 9.8] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print8_scan1 | 788 | 12.6 [10.3, 15.1] | 4.8 [3.4, 6.6] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print9_scan1 | 786 | 12.8 [10.6, 15.4] | 6.0 [4.4, 7.9] |
+| HPI55_session1 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session1_print10_scan1 | 788 | 18.9 [16.2, 21.8] | 6.7 [5.1, 8.7] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print1_scan1 | 769 | 0.13 [0.00, 0.72] | 16.3 [13.7, 19.1] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print2_scan1 | 783 | 0.89 [0.36, 1.8] | 9.2 [7.3, 11.4] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print4_scan1 | 788 | 1.5 [0.79, 2.6] | 6.9 [5.2, 8.8] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print5_scan1 | 785 | 0.0 [0.0, 0.47] | 10.3 [8.3, 12.7] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print6_scan1 | 790 | 0.38 [0.08, 1.1] | 13.5 [11.2, 16.1] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print7_scan1 | 786 | 1.0 [0.44, 2.0] | 11.7 [9.5, 14.2] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print8_scan1 | 788 | 1.4 [0.70, 2.5] | 6.1 [4.5, 8.0] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print9_scan1 | 788 | 1.7 [0.88, 2.8] | 9.6 [7.7, 11.9] |
+| HPI55_session1 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session1_print10_scan1 | 788 | 4.6 [3.2, 6.3] | 9.4 [7.4, 11.6] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print1_scan1 | 768 | 1.6 [0.81, 2.7] | 14.1 [11.7, 16.7] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print2_scan1 | 785 | 1.8 [0.98, 3.0] | 8.9 [7.0, 11.1] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print3_scan1 | 777 | 10.8 [8.7, 13.2] | 5.1 [3.7, 6.9] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print5_scan1 | 785 | 0.64 [0.21, 1.5] | 11.6 [9.4, 14.0] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print6_scan1 | 790 | 1.3 [0.61, 2.3] | 13.2 [10.9, 15.7] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print7_scan1 | 787 | 3.8 [2.6, 5.4] | 12.7 [10.5, 15.2] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print8_scan1 | 788 | 4.8 [3.4, 6.6] | 7.5 [5.7, 9.6] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print9_scan1 | 789 | 4.8 [3.4, 6.6] | 11.2 [9.0, 13.6] |
+| HPI55_session1 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session1_print10_scan1 | 790 | 9.1 [7.2, 11.3] | 11.1 [9.0, 13.5] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print1_scan1 | 772 | 7.9 [6.1, 10.0] | 4.4 [3.1, 6.1] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print2_scan1 | 784 | 8.4 [6.6, 10.6] | 3.1 [2.0, 4.5] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print3_scan1 | 777 | 29.9 [26.7, 33.2] | 2.2 [1.3, 3.5] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print4_scan1 | 789 | 21.5 [18.7, 24.6] | 1.6 [0.88, 2.8] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print6_scan1 | 790 | 10.3 [8.2, 12.6] | 4.2 [2.9, 5.8] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print7_scan1 | 789 | 12.5 [10.3, 15.1] | 4.7 [3.3, 6.4] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print8_scan1 | 787 | 19.3 [16.6, 22.2] | 3.0 [2.0, 4.5] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print9_scan1 | 786 | 16.8 [14.2, 19.6] | 2.8 [1.8, 4.2] |
+| HPI55_session1 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session1_print10_scan1 | 788 | 25.3 [22.3, 28.4] | 4.9 [3.5, 6.7] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print1_scan1 | 771 | 4.8 [3.4, 6.6] | 4.2 [2.9, 5.8] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print2_scan1 | 785 | 4.8 [3.4, 6.6] | 3.1 [2.0, 4.5] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print3_scan1 | 781 | 20.7 [17.9, 23.8] | 1.7 [0.89, 2.8] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print4_scan1 | 789 | 12.0 [9.9, 14.5] | 1.1 [0.52, 2.2] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print5_scan1 | 783 | 2.0 [1.2, 3.3] | 3.6 [2.4, 5.1] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print7_scan1 | 788 | 7.0 [5.3, 9.0] | 3.6 [2.4, 5.1] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print8_scan1 | 787 | 10.4 [8.4, 12.8] | 2.5 [1.6, 3.9] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print9_scan1 | 787 | 9.1 [7.2, 11.4] | 3.9 [2.7, 5.5] |
+| HPI55_session1 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session1_print10_scan1 | 788 | 15.0 [12.6, 17.7] | 5.5 [4.0, 7.3] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print1_scan1 | 768 | 3.0 [1.9, 4.5] | 6.8 [5.1, 8.8] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print2_scan1 | 786 | 3.6 [2.4, 5.1] | 4.6 [3.2, 6.3] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print3_scan1 | 779 | 14.8 [12.3, 17.5] | 2.2 [1.3, 3.5] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print4_scan1 | 789 | 7.6 [5.9, 9.7] | 2.5 [1.6, 3.9] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print5_scan1 | 782 | 1.0 [0.44, 2.0] | 4.7 [3.4, 6.5] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print6_scan1 | 790 | 3.2 [2.1, 4.6] | 7.1 [5.4, 9.1] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print8_scan1 | 789 | 7.2 [5.5, 9.3] | 3.7 [2.5, 5.2] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print9_scan1 | 787 | 6.6 [5.0, 8.6] | 4.7 [3.3, 6.4] |
+| HPI55_session1 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session1_print10_scan1 | 789 | 11.4 [9.3, 13.8] | 6.3 [4.7, 8.3] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print1_scan1 | 773 | 1.6 [0.80, 2.7] | 10.9 [8.8, 13.3] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print2_scan1 | 783 | 1.8 [0.98, 3.0] | 6.3 [4.7, 8.2] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print3_scan1 | 777 | 11.5 [9.3, 13.9] | 3.3 [2.2, 4.9] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print4_scan1 | 788 | 4.2 [2.9, 5.8] | 4.6 [3.2, 6.3] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print5_scan1 | 785 | 0.64 [0.21, 1.5] | 7.1 [5.4, 9.2] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print6_scan1 | 789 | 1.9 [1.1, 3.1] | 10.1 [8.1, 12.5] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print7_scan1 | 786 | 3.6 [2.4, 5.1] | 7.9 [6.1, 10.0] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print9_scan1 | 789 | 5.1 [3.6, 6.8] | 6.1 [4.5, 8.0] |
+| HPI55_session1 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session1_print10_scan1 | 788 | 8.0 [6.2, 10.1] | 5.5 [4.0, 7.3] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print1_scan1 | 769 | 1.6 [0.81, 2.7] | 8.3 [6.5, 10.5] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print2_scan1 | 783 | 1.5 [0.79, 2.7] | 5.2 [3.8, 7.0] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print3_scan1 | 777 | 11.3 [9.2, 13.8] | 2.2 [1.3, 3.5] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print4_scan1 | 789 | 4.8 [3.4, 6.6] | 3.8 [2.6, 5.4] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print5_scan1 | 782 | 0.77 [0.28, 1.7] | 5.0 [3.6, 6.8] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print6_scan1 | 789 | 1.4 [0.70, 2.5] | 8.1 [6.3, 10.2] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print7_scan1 | 787 | 2.9 [1.9, 4.4] | 7.4 [5.6, 9.4] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print8_scan1 | 787 | 5.5 [4.0, 7.3] | 4.2 [2.9, 5.8] |
+| HPI55_session1 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session1_print10_scan1 | 789 | 9.5 [7.6, 11.8] | 6.8 [5.2, 8.8] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print1_scan1 | 767 | 0.13 [0.00, 0.72] | 9.5 [7.5, 11.8] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print2_scan1 | 786 | 0.25 [0.03, 0.92] | 4.6 [3.2, 6.3] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print3_scan1 | 781 | 3.3 [2.2, 4.8] | 2.8 [1.8, 4.2] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print4_scan1 | 789 | 1.3 [0.61, 2.3] | 4.2 [2.9, 5.8] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print5_scan1 | 783 | 0.0 [0.0, 0.47] | 5.9 [4.3, 7.8] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print6_scan1 | 789 | 0.38 [0.08, 1.1] | 8.7 [6.9, 10.9] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print7_scan1 | 787 | 0.25 [0.03, 0.91] | 7.4 [5.6, 9.4] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print8_scan1 | 788 | 0.76 [0.28, 1.6] | 3.0 [2.0, 4.5] |
+| HPI55_session1 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session1_print9_scan1 | 786 | 1.4 [0.70, 2.5] | 4.8 [3.4, 6.6] |
+| HPI76_session1 | variability_HPI76_session1_print1_scan1 | variability_HPI76_session1_print2_scan1 | 790 | 4.8 [3.4, 6.5] | 4.7 [3.3, 6.4] |
+| HPI76_session1 | variability_HPI76_session1_print1_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 3.5 [2.4, 5.1] | 4.4 [3.1, 6.1] |
+| HPI76_session1 | variability_HPI76_session1_print2_scan1 | variability_HPI76_session1_print1_scan1 | 783 | 3.4 [2.3, 5.0] | 8.0 [6.2, 10.2] |
+| HPI76_session1 | variability_HPI76_session1_print2_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 3.4 [2.3, 4.9] | 5.6 [4.1, 7.4] |
+| HPI76_session1 | variability_HPI76_session1_print3_scan1 | variability_HPI76_session1_print1_scan1 | 788 | 5.7 [4.2, 7.6] | 4.9 [3.5, 6.7] |
+| HPI76_session1 | variability_HPI76_session1_print3_scan1 | variability_HPI76_session1_print2_scan1 | 790 | 7.8 [6.1, 9.9] | 4.9 [3.5, 6.7] |
+
+### other session
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| HPI55_1_to_0 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session0_print1_scan1 | 395 | 40.0 [35.1, 45.0] | 5.6 [3.5, 8.3] |
+| HPI55_1_to_0 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session0_print1_scan1 | 390 | 43.1 [38.1, 48.2] | 9.7 [7.0, 13.1] |
+| HPI55_1_to_0 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session0_print1_scan1 | 387 | 23.8 [19.6, 28.3] | 7.8 [5.3, 10.9] |
+| HPI55_1_to_0 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session0_print1_scan1 | 393 | 31.6 [27.0, 36.4] | 9.9 [7.2, 13.3] |
+| HPI55_1_to_0 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session0_print1_scan1 | 398 | 47.2 [42.2, 52.3] | 5.0 [3.1, 7.7] |
+| HPI55_1_to_0 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session0_print1_scan1 | 396 | 41.9 [37.0, 47.0] | 3.8 [2.1, 6.2] |
+| HPI55_1_to_0 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session0_print1_scan1 | 394 | 34.3 [29.6, 39.2] | 5.1 [3.1, 7.7] |
+| HPI55_1_to_0 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session0_print1_scan1 | 393 | 29.3 [24.8, 34.0] | 8.4 [5.9, 11.6] |
+| HPI55_1_to_0 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session0_print1_scan1 | 390 | 33.3 [28.7, 38.3] | 6.9 [4.6, 9.9] |
+| HPI55_1_to_0 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session0_print1_scan1 | 395 | 20.8 [16.9, 25.1] | 5.8 [3.7, 8.6] |
+| HPI55_1_to_2 | variability_HPI55_session1_print1_scan1 | variability_HPI55_session2_print1_scan1 | 631 | 88.7 [86.0, 91.1] | 11.4 [9.0, 14.2] |
+| HPI55_1_to_2 | variability_HPI55_session1_print2_scan1 | variability_HPI55_session2_print1_scan1 | 638 | 91.2 [88.8, 93.3] | 15.5 [12.8, 18.6] |
+| HPI55_1_to_2 | variability_HPI55_session1_print3_scan1 | variability_HPI55_session2_print1_scan1 | 637 | 55.3 [51.3, 59.2] | 17.4 [14.6, 20.6] |
+| HPI55_1_to_2 | variability_HPI55_session1_print4_scan1 | variability_HPI55_session2_print1_scan1 | 645 | 75.2 [71.7, 78.5] | 17.1 [14.2, 20.2] |
+| HPI55_1_to_2 | variability_HPI55_session1_print5_scan1 | variability_HPI55_session2_print1_scan1 | 636 | 94.5 [92.4, 96.1] | 9.7 [7.6, 12.3] |
+| HPI55_1_to_2 | variability_HPI55_session1_print6_scan1 | variability_HPI55_session2_print1_scan1 | 638 | 88.9 [86.2, 91.2] | 8.8 [6.7, 11.2] |
+| HPI55_1_to_2 | variability_HPI55_session1_print7_scan1 | variability_HPI55_session2_print1_scan1 | 654 | 82.1 [79.0, 85.0] | 8.4 [6.4, 10.8] |
+| HPI55_1_to_2 | variability_HPI55_session1_print8_scan1 | variability_HPI55_session2_print1_scan1 | 652 | 75.9 [72.4, 79.2] | 12.4 [10.0, 15.2] |
+| HPI55_1_to_2 | variability_HPI55_session1_print9_scan1 | variability_HPI55_session2_print1_scan1 | 641 | 75.7 [72.1, 78.9] | 11.5 [9.2, 14.3] |
+| HPI55_1_to_2 | variability_HPI55_session1_print10_scan1 | variability_HPI55_session2_print1_scan1 | 642 | 45.6 [41.7, 49.6] | 8.7 [6.7, 11.2] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan1 | variability_HPI55_session1_print2_scan1 | 786 | 0.0 [0.0, 0.47] | 10.1 [8.0, 12.4] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan1 | variability_HPI55_session1_print5_scan1 | 789 | 0.0 [0.0, 0.47] | 10.6 [8.6, 13.0] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan1 | variability_HPI55_session1_print8_scan1 | 785 | 0.0 [0.0, 0.47] | 6.0 [4.4, 7.9] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan2 | variability_HPI55_session1_print2_scan1 | 790 | 0.63 [0.21, 1.5] | 10.3 [8.2, 12.6] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan2 | variability_HPI55_session1_print5_scan1 | 789 | 0.0 [0.0, 0.47] | 9.3 [7.3, 11.5] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan2 | variability_HPI55_session1_print8_scan1 | 785 | 0.64 [0.21, 1.5] | 6.6 [5.0, 8.6] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan3 | variability_HPI55_session1_print2_scan1 | 790 | 0.0 [0.0, 0.47] | 10.3 [8.2, 12.6] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan3 | variability_HPI55_session1_print5_scan1 | 787 | 0.0 [0.0, 0.47] | 10.5 [8.5, 12.9] |
+| HPI55_0_to_1 | variability_HPI55_session0_print1_scan3 | variability_HPI55_session1_print8_scan1 | 785 | 0.13 [0.00, 0.71] | 5.0 [3.6, 6.7] |
+| HPI55_0_to_2 | variability_HPI55_session0_print1_scan1 | variability_HPI55_session2_print1_scan1 | 699 | 3.9 [2.6, 5.6] | 11.9 [9.6, 14.5] |
+| HPI55_0_to_2 | variability_HPI55_session0_print1_scan2 | variability_HPI55_session2_print1_scan1 | 702 | 58.4 [54.7, 62.1] | 17.1 [14.4, 20.1] |
+| HPI55_0_to_2 | variability_HPI55_session0_print1_scan3 | variability_HPI55_session2_print1_scan1 | 708 | 40.4 [36.8, 44.1] | 10.6 [8.4, 13.1] |
+| HPI76_1_to_0 | variability_HPI76_session1_print1_scan1 | variability_HPI76_session0_print1_scan1 | 391 | 31.5 [26.9, 36.3] | 4.9 [3.0, 7.5] |
+| HPI76_1_to_0 | variability_HPI76_session1_print2_scan1 | variability_HPI76_session0_print1_scan1 | 404 | 33.7 [29.1, 38.5] | 6.2 [4.0, 9.0] |
+| HPI76_1_to_0 | variability_HPI76_session1_print3_scan1 | variability_HPI76_session0_print1_scan1 | 401 | 33.2 [28.6, 38.0] | 8.2 [5.7, 11.4] |
+| HPI76_1_to_2 | variability_HPI76_session1_print1_scan1 | variability_HPI76_session2_print1_scan1 | 789 | 51.1 [47.5, 54.6] | 18.9 [16.2, 21.8] |
+| HPI76_1_to_2 | variability_HPI76_session1_print2_scan1 | variability_HPI76_session2_print1_scan1 | 787 | 48.3 [44.7, 51.8] | 21.2 [18.4, 24.2] |
+| HPI76_1_to_2 | variability_HPI76_session1_print3_scan1 | variability_HPI76_session2_print1_scan1 | 789 | 58.8 [55.3, 62.3] | 24.5 [21.5, 27.6] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan1 | variability_HPI76_session1_print1_scan1 | 780 | 0.26 [0.03, 0.92] | 37.2 [33.8, 40.7] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan1 | variability_HPI76_session1_print2_scan1 | 789 | 0.13 [0.00, 0.70] | 27.3 [24.2, 30.5] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 0.25 [0.03, 0.91] | 25.4 [22.4, 28.6] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan2 | variability_HPI76_session1_print1_scan1 | 780 | 1.4 [0.71, 2.5] | 30.1 [26.9, 33.5] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan2 | variability_HPI76_session1_print2_scan1 | 789 | 1.5 [0.79, 2.6] | 25.3 [22.3, 28.5] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan2 | variability_HPI76_session1_print3_scan1 | 790 | 1.0 [0.44, 2.0] | 23.7 [20.7, 26.8] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan3 | variability_HPI76_session1_print1_scan1 | 780 | 0.90 [0.36, 1.8] | 27.1 [24.0, 30.3] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan3 | variability_HPI76_session1_print2_scan1 | 789 | 0.63 [0.21, 1.5] | 18.8 [16.1, 21.7] |
+| HPI76_0_to_1 | variability_HPI76_session0_print1_scan3 | variability_HPI76_session1_print3_scan1 | 790 | 0.63 [0.21, 1.5] | 18.0 [15.4, 20.8] |
+| HPI76_0_to_2 | variability_HPI76_session0_print1_scan1 | variability_HPI76_session2_print1_scan1 | 789 | 7.6 [5.9, 9.7] | 76.2 [73.0, 79.1] |
+| HPI76_0_to_2 | variability_HPI76_session0_print1_scan2 | variability_HPI76_session2_print1_scan1 | 789 | 25.6 [22.6, 28.8] | 89.6 [87.3, 91.6] |
+| HPI76_0_to_2 | variability_HPI76_session0_print1_scan3 | variability_HPI76_session2_print1_scan1 | 789 | 20.4 [17.6, 23.4] | 63.2 [59.8, 66.6] |
+
+### other printer
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| HPI55_to_HPI76 | variability_HPI55_session1_print1_scan1 | variability_HPI76_session1_print1_scan1 | 786 | 1.4 [0.70, 2.5] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print1_scan1 | variability_HPI76_session1_print2_scan1 | 789 | 1.9 [1.1, 3.1] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print1_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 1.4 [0.70, 2.5] | 99.9 [99.3, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print4_scan1 | variability_HPI76_session1_print1_scan1 | 783 | 0.0 [0.0, 0.47] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print4_scan1 | variability_HPI76_session1_print2_scan1 | 789 | 0.51 [0.14, 1.3] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print4_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 0.38 [0.08, 1.1] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print7_scan1 | variability_HPI76_session1_print1_scan1 | 784 | 0.64 [0.21, 1.5] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print7_scan1 | variability_HPI76_session1_print2_scan1 | 790 | 1.0 [0.44, 2.0] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print7_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 0.76 [0.28, 1.6] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print10_scan1 | variability_HPI76_session1_print1_scan1 | 783 | 0.0 [0.0, 0.47] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print10_scan1 | variability_HPI76_session1_print2_scan1 | 789 | 0.25 [0.03, 0.91] | 100.0 [99.5, 100.0] |
+| HPI55_to_HPI76 | variability_HPI55_session1_print10_scan1 | variability_HPI76_session1_print3_scan1 | 790 | 0.0 [0.0, 0.47] | 100.0 [99.5, 100.0] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print1_scan1 | variability_HPI55_session1_print1_scan1 | 768 | 14.3 [11.9, 17.0] | 9.0 [7.1, 11.2] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print1_scan1 | variability_HPI55_session1_print4_scan1 | 788 | 29.8 [26.6, 33.2] | 12.6 [10.3, 15.1] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print1_scan1 | variability_HPI55_session1_print7_scan1 | 789 | 19.5 [16.8, 22.5] | 11.9 [9.7, 14.4] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print1_scan1 | variability_HPI55_session1_print10_scan1 | 788 | 37.1 [33.7, 40.5] | 17.8 [15.2, 20.6] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print2_scan1 | variability_HPI55_session1_print1_scan1 | 770 | 12.7 [10.5, 15.3] | 9.9 [7.9, 12.2] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print2_scan1 | variability_HPI55_session1_print4_scan1 | 790 | 28.0 [24.9, 31.2] | 13.5 [11.2, 16.1] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print2_scan1 | variability_HPI55_session1_print7_scan1 | 789 | 19.3 [16.6, 22.2] | 13.4 [11.1, 16.0] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print2_scan1 | variability_HPI55_session1_print10_scan1 | 789 | 36.2 [32.9, 39.7] | 20.0 [17.3, 23.0] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print3_scan1 | variability_HPI55_session1_print1_scan1 | 773 | 18.8 [16.1, 21.7] | 10.9 [8.8, 13.3] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print3_scan1 | variability_HPI55_session1_print4_scan1 | 790 | 37.5 [34.1, 40.9] | 18.1 [15.5, 21.0] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print3_scan1 | variability_HPI55_session1_print7_scan1 | 789 | 25.3 [22.3, 28.5] | 17.1 [14.5, 19.9] |
+| HPI76_to_HPI55 | variability_HPI76_session1_print3_scan1 | variability_HPI55_session1_print10_scan1 | 787 | 44.1 [40.6, 47.6] | 22.9 [20.0, 26.0] |
+
+### other phone
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run1 | mobile_original_SamsungGN20U_run2 | 789 | 39.3 [35.9, 42.8] | 46.9 [43.4, 50.4] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run1 | mobile_original_SamsungGN20U_run4 | 790 | 38.0 [34.6, 41.5] | 46.6 [43.1, 50.1] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run1 | mobile_original_SamsungGN20U_run6 | 789 | 40.4 [37.0, 43.9] | 47.3 [43.7, 50.8] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run3 | mobile_original_SamsungGN20U_run2 | 790 | 50.9 [47.3, 54.4] | 50.9 [47.3, 54.4] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run3 | mobile_original_SamsungGN20U_run4 | 790 | 45.1 [41.6, 48.6] | 46.8 [43.3, 50.4] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run3 | mobile_original_SamsungGN20U_run6 | 788 | 47.8 [44.3, 51.4] | 50.0 [46.5, 53.5] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run5 | mobile_original_SamsungGN20U_run2 | 789 | 33.8 [30.5, 37.3] | 47.1 [43.6, 50.7] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run5 | mobile_original_SamsungGN20U_run4 | 790 | 27.3 [24.3, 30.6] | 46.3 [42.8, 49.9] |
+| iPhone_to_Samsung | mobile_original_iPhone12Pro_run5 | mobile_original_SamsungGN20U_run6 | 789 | 32.4 [29.2, 35.8] | 48.2 [44.6, 51.7] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run1 | mobile_original_iPhone12Pro_run2 | 786 | 0.13 [0.00, 0.71] | 0.13 [0.00, 0.71] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run1 | mobile_original_iPhone12Pro_run4 | 787 | 0.51 [0.14, 1.3] | 0.51 [0.14, 1.3] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run1 | mobile_original_iPhone12Pro_run6 | 788 | 0.38 [0.08, 1.1] | 0.38 [0.08, 1.1] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run3 | mobile_original_iPhone12Pro_run2 | 785 | 0.26 [0.03, 0.92] | 0.26 [0.03, 0.92] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run3 | mobile_original_iPhone12Pro_run4 | 786 | 0.51 [0.14, 1.3] | 0.51 [0.14, 1.3] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run3 | mobile_original_iPhone12Pro_run6 | 787 | 0.25 [0.03, 0.91] | 0.25 [0.03, 0.91] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run5 | mobile_original_iPhone12Pro_run2 | 787 | 0.25 [0.03, 0.91] | 0.25 [0.03, 0.91] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run5 | mobile_original_iPhone12Pro_run4 | 786 | 0.89 [0.36, 1.8] | 0.89 [0.36, 1.8] |
+| Samsung_to_iPhone | mobile_original_SamsungGN20U_run5 | mobile_original_iPhone12Pro_run6 | 787 | 0.51 [0.14, 1.3] | 0.51 [0.14, 1.3] |
+
+### Scantrust, same session (unique_cdp)
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| unique | unique_seed0 | unique_T_orig | 1000 | 4.6 [3.4, 6.1] | 4.0 [2.9, 5.4] |
+| unique | unique_seed1 | unique_T_orig | 1000 | 6.0 [4.6, 7.7] | 5.8 [4.4, 7.4] |
+| unique | unique_seed2 | unique_T_orig | 1000 | 4.5 [3.3, 6.0] | 7.3 [5.8, 9.1] |
+| unique | unique_seed3 | unique_T_orig | 1000 | 4.6 [3.4, 6.1] | 5.4 [4.1, 7.0] |
+| unique | unique_seed4 | unique_T_orig | 1000 | 5.5 [4.2, 7.1] | 4.3 [3.1, 5.7] |
+| unique | unique_seed5 | unique_T_orig | 1000 | 3.9 [2.8, 5.3] | 4.8 [3.6, 6.3] |
+| unique | unique_seed6 | unique_T_orig | 1000 | 5.5 [4.2, 7.1] | 5.2 [3.9, 6.8] |
+| unique | unique_seed7 | unique_T_orig | 1000 | 4.7 [3.5, 6.2] | 5.2 [3.9, 6.8] |
+| unique | unique_seed8 | unique_T_orig | 1000 | 6.4 [5.0, 8.1] | 6.1 [4.7, 7.8] |
+| unique | unique_seed9 | unique_T_orig | 1000 | 4.8 [3.6, 6.3] | 6.0 [4.6, 7.7] |
+
+### Scantrust, other group of sheets (batch_cdp)
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| batch | batch_group0 | batch_group1 | 500 | 17.6, no CI (rate per template) | 5.6, no CI (rate per template) |
+| batch | batch_group0 | batch_group2 | 500 | 18.4, no CI (rate per template) | 10.4, no CI (rate per template) |
+| batch | batch_group0 | batch_group3 | 500 | 8.8, no CI (rate per template) | 2.4, no CI (rate per template) |
+| batch | batch_group0 | batch_group4 | 500 | 2.0, no CI (rate per template) | 2.0, no CI (rate per template) |
+| batch | batch_group1 | batch_group0 | 500 | 1.2, no CI (rate per template) | 1.6, no CI (rate per template) |
+| batch | batch_group1 | batch_group2 | 500 | 4.4, no CI (rate per template) | 5.8, no CI (rate per template) |
+| batch | batch_group1 | batch_group3 | 500 | 0.40, no CI (rate per template) | 1.0, no CI (rate per template) |
+| batch | batch_group1 | batch_group4 | 500 | 0.0, no CI (rate per template) | 0.20, no CI (rate per template) |
+| batch | batch_group2 | batch_group0 | 500 | 1.2, no CI (rate per template) | 2.0, no CI (rate per template) |
+| batch | batch_group2 | batch_group1 | 500 | 5.0, no CI (rate per template) | 4.0, no CI (rate per template) |
+| batch | batch_group2 | batch_group3 | 500 | 0.60, no CI (rate per template) | 1.4, no CI (rate per template) |
+| batch | batch_group2 | batch_group4 | 500 | 0.0, no CI (rate per template) | 0.20, no CI (rate per template) |
+| batch | batch_group3 | batch_group0 | 500 | 2.8, no CI (rate per template) | 7.2, no CI (rate per template) |
+| batch | batch_group3 | batch_group1 | 500 | 10.0, no CI (rate per template) | 13.4, no CI (rate per template) |
+| batch | batch_group3 | batch_group2 | 500 | 9.6, no CI (rate per template) | 10.8, no CI (rate per template) |
+| batch | batch_group3 | batch_group4 | 500 | 0.60, no CI (rate per template) | 3.2, no CI (rate per template) |
+| batch | batch_group4 | batch_group0 | 500 | 11.0, no CI (rate per template) | 8.2, no CI (rate per template) |
+| batch | batch_group4 | batch_group1 | 500 | 25.0, no CI (rate per template) | 15.4, no CI (rate per template) |
+| batch | batch_group4 | batch_group2 | 500 | 29.6, no CI (rate per template) | 25.6, no CI (rate per template) |
+| batch | batch_group4 | batch_group3 | 500 | 15.2, no CI (rate per template) | 10.0, no CI (rate per template) |
+
+### Scantrust, other session
+
+| group | reference | target | n judged | `hamming` | `masked_hamming` |
+|---|---|---|---|---|---|
+| unique_to_batch | unique_seed0 | batch_all | 2500 | 54.4, no CI (rate per template) | 67.7, no CI (rate per template) |
+| unique_to_batch | unique_seed1 | batch_all | 2500 | 55.6, no CI (rate per template) | 62.3, no CI (rate per template) |
+| unique_to_batch | unique_seed2 | batch_all | 2500 | 54.4, no CI (rate per template) | 66.9, no CI (rate per template) |
+| unique_to_batch | unique_seed3 | batch_all | 2500 | 52.6, no CI (rate per template) | 64.5, no CI (rate per template) |
+| unique_to_batch | unique_seed4 | batch_all | 2500 | 54.4, no CI (rate per template) | 60.5, no CI (rate per template) |
+| unique_to_batch | unique_seed5 | batch_all | 2500 | 51.0, no CI (rate per template) | 59.9, no CI (rate per template) |
+| unique_to_batch | unique_seed6 | batch_all | 2500 | 54.4, no CI (rate per template) | 61.9, no CI (rate per template) |
+| unique_to_batch | unique_seed7 | batch_all | 2500 | 52.6, no CI (rate per template) | 63.0, no CI (rate per template) |
+| unique_to_batch | unique_seed8 | batch_all | 2500 | 54.4, no CI (rate per template) | 58.7, no CI (rate per template) |
+| unique_to_batch | unique_seed9 | batch_all | 2500 | 54.4, no CI (rate per template) | 66.0, no CI (rate per template) |
+| batch_to_unique | batch_group0 | unique_1_3500 | 3500 | 0.09 [0.02, 0.25] | 0.97 [0.67, 1.4] |
+| batch_to_unique | batch_group1 | unique_1_3500 | 3500 | 0.0 [0.0, 0.11] | 0.51 [0.31, 0.81] |
+| batch_to_unique | batch_group2 | unique_1_3500 | 3500 | 0.0 [0.0, 0.11] | 0.26 [0.12, 0.49] |
+| batch_to_unique | batch_group3 | unique_1_3500 | 3500 | 0.03 [0.00, 0.16] | 0.77 [0.51, 1.1] |
+| batch_to_unique | batch_group4 | unique_1_3500 | 3500 | 0.31 [0.16, 0.56] | 1.2 [0.87, 1.6] |
+
+## Originals of another session judged by a detector of session 0
+
+Share of target originals rejected (threshold on session-0 originals).
+
+### HPI55_session0 (reference `base_original_HPI55`)
+
+| change | target | n judged | `logistic` | `masked_hamming` | `hamming` |
+|---|---|---|---|---|---|
+| same_file | base_original_HPI55 | 116 | 7.8 [3.6, 14.2] | 8.6 [4.2, 15.3] | 1.7 [0.21, 6.1] |
+| other_scan | variability_HPI55_session0_print1_scan2 | 116 | 5.2 [1.9, 10.9] | 6.0 [2.5, 12.0] | 0.0 [0.0, 3.1] |
+| other_scan | variability_HPI55_session0_print1_scan3 | 116 | 3.4 [0.95, 8.6] | 5.2 [1.9, 10.9] | 0.0 [0.0, 3.1] |
+| session_1 | variability_HPI55_session1_print1_scan1 | 802 | 33.2 [29.9, 36.5] | 24.7 [21.7, 27.8] | 0.0 [0.0, 0.46] |
+| session_1 | variability_HPI55_session1_print2_scan1 | 832 | 29.9 [26.8, 33.2] | 18.4 [15.8, 21.2] | 0.0 [0.0, 0.44] |
+| session_1 | variability_HPI55_session1_print3_scan1 | 821 | 5.1 [3.7, 6.9] | 9.3 [7.4, 11.4] | 0.0 [0.0, 0.45] |
+| session_1 | variability_HPI55_session1_print4_scan1 | 834 | 16.8 [14.3, 19.5] | 15.8 [13.4, 18.5] | 0.0 [0.0, 0.44] |
+| session_1 | variability_HPI55_session1_print5_scan1 | 836 | 34.3 [31.1, 37.7] | 17.6 [15.1, 20.3] | 0.0 [0.0, 0.44] |
+| session_1 | variability_HPI55_session1_print6_scan1 | 835 | 27.7 [24.7, 30.8] | 20.4 [17.7, 23.3] | 0.0 [0.0, 0.44] |
+| session_1 | variability_HPI55_session1_print7_scan1 | 831 | 20.6 [17.9, 23.5] | 20.6 [17.9, 23.5] | 0.12 [0.00, 0.67] |
+| session_1 | variability_HPI55_session1_print8_scan1 | 831 | 8.5 [6.7, 10.7] | 10.6 [8.6, 12.9] | 0.0 [0.0, 0.44] |
+| session_1 | variability_HPI55_session1_print9_scan1 | 832 | 15.0 [12.7, 17.6] | 14.8 [12.4, 17.4] | 0.0 [0.0, 0.44] |
+| session_1 | variability_HPI55_session1_print10_scan1 | 834 | 10.1 [8.1, 12.3] | 11.9 [9.8, 14.3] | 0.60 [0.19, 1.4] |
+| session_2 | variability_HPI55_session2_print1_scan1 | 729 | 1.8 [0.95, 3.0] | 15.9 [13.3, 18.8] | 1.2 [0.57, 2.3] |
+
+### HPI76_session0 (reference `base_original_HPI76`)
+
+| change | target | n judged | `logistic` | `masked_hamming` | `hamming` |
+|---|---|---|---|---|---|
+| same_file | base_original_HPI76 | 115 | 2.6 [0.54, 7.4] | 4.3 [1.4, 9.9] | 3.5 [0.96, 8.7] |
+| other_scan | variability_HPI76_session0_print1_scan2 | 116 | 25.9 [18.2, 34.8] | 8.6 [4.2, 15.3] | 0.86 [0.02, 4.7] |
+| other_scan | variability_HPI76_session0_print1_scan3 | 116 | 18.1 [11.6, 26.3] | 4.3 [1.4, 9.8] | 0.0 [0.0, 3.1] |
+| session_1 | variability_HPI76_session1_print1_scan1 | 826 | 93.9 [92.1, 95.5] | 41.3 [37.9, 44.7] | 0.24 [0.03, 0.87] |
+| session_1 | variability_HPI76_session1_print2_scan1 | 835 | 93.8 [91.9, 95.3] | 30.9 [27.8, 34.2] | 0.12 [0.00, 0.66] |
+| session_1 | variability_HPI76_session1_print3_scan1 | 836 | 92.5 [90.5, 94.2] | 27.5 [24.5, 30.7] | 0.12 [0.00, 0.66] |
+| session_2 | variability_HPI76_session2_print1_scan1 | 835 | 100.0 [99.6, 100.0] | 78.2 [75.2, 81.0] | 7.1 [5.4, 9.0] |
+
+### iPhone_capture1 (reference `mobile_original_iPhone12Pro_run1`)
+
+| change | target | n judged | `logistic` | `masked_hamming` | `hamming` |
+|---|---|---|---|---|---|
+| same_file | mobile_original_iPhone12Pro_run1 | 475 | 2.5 [1.3, 4.4] | 5.1 [3.3, 7.4] | 6.1 [4.1, 8.7] |
+| other_capture | mobile_original_iPhone12Pro_run2 | 479 | 3.3 [1.9, 5.4] | 5.8 [3.9, 8.3] | 2.9 [1.6, 4.9] |
+| other_capture | mobile_original_iPhone12Pro_run3 | 480 | 3.8 [2.2, 5.9] | 4.4 [2.7, 6.6] | 2.7 [1.5, 4.6] |
+| other_capture | mobile_original_iPhone12Pro_run4 | 479 | 4.4 [2.7, 6.6] | 9.6 [7.1, 12.6] | 10.4 [7.8, 13.5] |
+| other_capture | mobile_original_iPhone12Pro_run5 | 480 | 3.1 [1.8, 5.1] | 9.0 [6.6, 11.9] | 12.7 [9.9, 16.0] |
+| other_capture | mobile_original_iPhone12Pro_run6 | 478 | 5.6 [3.8, 8.1] | 5.2 [3.4, 7.6] | 4.2 [2.6, 6.4] |
+
+### Samsung_capture1 (reference `mobile_original_SamsungGN20U_run1`)
+
+| change | target | n judged | `logistic` | `masked_hamming` | `hamming` |
+|---|---|---|---|---|---|
+| same_file | mobile_original_SamsungGN20U_run1 | 476 | 5.0 [3.3, 7.4] | 5.3 [3.4, 7.7] | 3.8 [2.3, 5.9] |
+| other_capture | mobile_original_SamsungGN20U_run2 | 476 | 2.9 [1.6, 4.9] | 3.6 [2.1, 5.7] | 2.7 [1.5, 4.6] |
+| other_capture | mobile_original_SamsungGN20U_run3 | 476 | 1.1 [0.34, 2.4] | 2.5 [1.3, 4.4] | 1.3 [0.46, 2.7] |
+| other_capture | mobile_original_SamsungGN20U_run4 | 476 | 2.1 [1.0, 3.8] | 2.3 [1.2, 4.1] | 1.9 [0.87, 3.6] |
+| other_capture | mobile_original_SamsungGN20U_run5 | 476 | 2.3 [1.2, 4.1] | 3.2 [1.8, 5.1] | 2.3 [1.2, 4.1] |
+| other_capture | mobile_original_SamsungGN20U_run6 | 475 | 2.9 [1.6, 4.9] | 4.2 [2.6, 6.4] | 3.2 [1.8, 5.2] |
+
+### scantrust (reference `batch_cdp`)
+
+| change | target | n judged | `logistic` | `masked_hamming` | `hamming` |
+|---|---|---|---|---|---|
+| session | unique_1_3500 | 3500 | 2.2 [1.8, 2.8] | 2.7 [2.2, 3.3] | 0.06 [0.01, 0.21] |
+
+Prediction: HPI76_session0, changes ['session_1', 'session_2']: the logistic regression rejects more than 50% of the originals at alpha = 0.05, every target Holds: True.
+
+## Transfer with fakes (test stage)
+
+Fixed threshold: realized P_miss and P_fa with their intervals. Recalibrated: mean and 10 % to 90 % quantiles over the draws.
+
+### session: HPI55 (429 originals judged)
+
+| fakes | score | target P_miss | P_miss fixed | P_fa fixed | AUC | K = 100: P_miss / P_fa, mean (q10 to q90) |
+|---|---|---|---|---|---|---|
+| f55/55 | `hamming` | 0.05 | 59.2 [54.4, 63.9] | 14.5 [11.3, 18.1] | 0.589 | 5.0 (3.7 to 6.3) / 98.8 (97.9 to 99.5) |
+| f55/55 | `centered_z` | 0.05 | 60.8 [56.0, 65.5] | 12.8 [9.8, 16.4] | 0.589 | 5.1 (3.7 to 6.5) / 98.7 (97.0 to 99.5) |
+| f55/55 | `pll` | 0.05 | 13.1 [10.0, 16.6] | 0.47 [0.06, 1.7] | 0.989 | 5.3 (3.0 to 7.9) / 3.5 (1.4 to 6.1) |
+| f55/55 | `masked_hamming` | 0.05 | 6.8 [4.6, 9.6] | 0.0 [0.0, 0.86] | 0.993 | 5.6 (4.7 to 6.8) / 0.08 (0.0 to 0.23) |
+| f55/55 | `binned_mahalanobis` | 0.05 | 55.9 [51.1, 60.7] | 0.0 [0.0, 0.86] | 0.973 | 4.6 (3.0 to 6.1) / 17.2 (14.9 to 20.1) |
+| f55/76 | `hamming` | 0.05 | 59.2 [54.4, 63.9] | 20.0 [16.4, 24.2] | 0.530 | 5.0 (3.7 to 6.3) / 99.9 (99.7 to 100.0) |
+| f55/76 | `centered_z` | 0.05 | 60.8 [56.0, 65.5] | 17.5 [14.0, 21.4] | 0.530 | 5.1 (3.7 to 6.5) / 99.9 (99.5 to 100.0) |
+| f55/76 | `pll` | 0.05 | 13.1 [10.0, 16.6] | 0.0 [0.0, 0.86] | 0.986 | 5.3 (3.0 to 7.9) / 5.2 (2.3 to 7.7) |
+| f55/76 | `masked_hamming` | 0.05 | 6.8 [4.6, 9.6] | 0.0 [0.0, 0.86] | 0.990 | 5.6 (4.7 to 6.8) / 0.78 (0.23 to 0.93) |
+| f55/76 | `binned_mahalanobis` | 0.05 | 55.9 [51.1, 60.7] | 0.0 [0.0, 0.86] | 0.935 | 4.6 (3.0 to 6.1) / 37.2 (32.1 to 43.1) |
+| f76/55 | `hamming` | 0.05 | 59.2 [54.4, 63.9] | 8.9 [6.3, 12.0] | 0.642 | 5.0 (3.7 to 6.3) / 97.4 (96.5 to 98.4) |
+| f76/55 | `centered_z` | 0.05 | 60.8 [56.0, 65.5] | 7.9 [5.6, 10.9] | 0.643 | 5.1 (3.7 to 6.5) / 97.3 (96.3 to 98.2) |
+| f76/55 | `pll` | 0.05 | 13.1 [10.0, 16.6] | 0.0 [0.0, 0.86] | 1.000 | 5.3 (3.0 to 7.9) / 0.0 (0.0 to 0.0) |
+| f76/55 | `masked_hamming` | 0.05 | 6.8 [4.6, 9.6] | 0.0 [0.0, 0.86] | 1.000 | 5.6 (4.7 to 6.8) / 0.0 (0.0 to 0.0) |
+| f76/55 | `binned_mahalanobis` | 0.05 | 55.9 [51.1, 60.7] | 0.0 [0.0, 0.86] | 1.000 | 4.6 (3.0 to 6.1) / 0.0 (0.0 to 0.0) |
+| f76/76 | `hamming` | 0.05 | 59.2 [54.4, 63.9] | 45.5 [40.7, 50.3] | 0.458 | 5.0 (3.7 to 6.3) / 99.5 (99.0 to 100.0) |
+| f76/76 | `centered_z` | 0.05 | 60.8 [56.0, 65.5] | 43.4 [38.6, 48.2] | 0.458 | 5.1 (3.7 to 6.5) / 99.5 (99.1 to 100.0) |
+| f76/76 | `pll` | 0.05 | 13.1 [10.0, 16.6] | 0.0 [0.0, 0.86] | 1.000 | 5.3 (3.0 to 7.9) / 0.0 (0.0 to 0.0) |
+| f76/76 | `masked_hamming` | 0.05 | 6.8 [4.6, 9.6] | 0.0 [0.0, 0.86] | 1.000 | 5.6 (4.7 to 6.8) / 0.0 (0.0 to 0.0) |
+| f76/76 | `binned_mahalanobis` | 0.05 | 55.9 [51.1, 60.7] | 0.0 [0.0, 0.86] | 1.000 | 4.6 (3.0 to 6.1) / 0.0 (0.0 to 0.0) |
+
+### session: HPI76 (431 originals judged)
+
+| fakes | score | target P_miss | P_miss fixed | P_fa fixed | AUC | K = 100: P_miss / P_fa, mean (q10 to q90) |
+|---|---|---|---|---|---|---|
+| f55/55 | `hamming` | 0.05 | 29.2 [25.0, 33.8] | 2.3 [1.1, 4.2] | 0.933 | 5.2 (3.0 to 6.7) / 45.3 (41.0 to 50.6) |
+| f55/55 | `centered_z` | 0.05 | 29.9 [25.6, 34.5] | 2.1 [0.96, 3.9] | 0.933 | 5.2 (3.7 to 7.0) / 45.7 (39.6 to 49.0) |
+| f55/55 | `pll` | 0.05 | 3.0 [1.6, 5.1] | 18.3 [14.8, 22.3] | 0.981 | 4.5 (2.8 to 5.8) / 11.4 (8.0 to 16.2) |
+| f55/55 | `masked_hamming` | 0.05 | 10.7 [7.9, 14.0] | 0.0 [0.0, 0.85] | 0.992 | 4.4 (3.7 to 5.1) / 0.74 (0.23 to 0.93) |
+| f55/55 | `binned_mahalanobis` | 0.05 | 60.8 [56.0, 65.4] | 0.0 [0.0, 0.85] | 0.996 | 5.3 (3.9 to 7.0) / 0.0 (0.0 to 0.0) |
+| f55/76 | `hamming` | 0.05 | 29.2 [25.0, 33.8] | 3.5 [2.0, 5.7] | 0.911 | 5.2 (3.0 to 6.7) / 58.9 (53.6 to 63.4) |
+| f55/76 | `centered_z` | 0.05 | 29.9 [25.6, 34.5] | 3.7 [2.1, 6.0] | 0.912 | 5.2 (3.7 to 7.0) / 60.5 (54.5 to 65.5) |
+| f55/76 | `pll` | 0.05 | 3.0 [1.6, 5.1] | 39.4 [34.8, 44.2] | 0.962 | 4.5 (2.8 to 5.8) / 27.1 (21.0 to 35.3) |
+| f55/76 | `masked_hamming` | 0.05 | 10.7 [7.9, 14.0] | 0.93 [0.25, 2.4] | 0.981 | 4.4 (3.7 to 5.1) / 9.3 (6.0 to 12.4) |
+| f55/76 | `binned_mahalanobis` | 0.05 | 60.8 [56.0, 65.4] | 0.0 [0.0, 0.85] | 0.994 | 5.3 (3.9 to 7.0) / 0.65 (0.46 to 1.2) |
+| f76/55 | `hamming` | 0.05 | 29.2 [25.0, 33.8] | 0.23 [0.01, 1.3] | 0.953 | 5.2 (3.0 to 6.7) / 32.7 (28.5 to 36.2) |
+| f76/55 | `centered_z` | 0.05 | 29.9 [25.6, 34.5] | 0.23 [0.01, 1.3] | 0.953 | 5.2 (3.7 to 7.0) / 33.7 (28.7 to 36.2) |
+| f76/55 | `pll` | 0.05 | 3.0 [1.6, 5.1] | 0.0 [0.0, 0.85] | 0.997 | 4.5 (2.8 to 5.8) / 0.0 (0.0 to 0.0) |
+| f76/55 | `masked_hamming` | 0.05 | 10.7 [7.9, 14.0] | 0.0 [0.0, 0.85] | 0.996 | 4.4 (3.7 to 5.1) / 0.0 (0.0 to 0.0) |
+| f76/55 | `binned_mahalanobis` | 0.05 | 60.8 [56.0, 65.4] | 0.0 [0.0, 0.85] | 0.996 | 5.3 (3.9 to 7.0) / 0.0 (0.0 to 0.0) |
+| f76/76 | `hamming` | 0.05 | 29.2 [25.0, 33.8] | 15.1 [11.8, 18.8] | 0.852 | 5.2 (3.0 to 6.7) / 67.2 (65.1 to 69.2) |
+| f76/76 | `centered_z` | 0.05 | 29.9 [25.6, 34.5] | 14.6 [11.4, 18.3] | 0.853 | 5.2 (3.7 to 7.0) / 67.8 (65.3 to 69.5) |
+| f76/76 | `pll` | 0.05 | 3.0 [1.6, 5.1] | 0.46 [0.06, 1.7] | 0.996 | 4.5 (2.8 to 5.8) / 0.10 (0.0 to 0.23) |
+| f76/76 | `masked_hamming` | 0.05 | 10.7 [7.9, 14.0] | 0.0 [0.0, 0.85] | 0.992 | 4.4 (3.7 to 5.1) / 0.45 (0.21 to 0.93) |
+| f76/76 | `binned_mahalanobis` | 0.05 | 60.8 [56.0, 65.4] | 1.9 [0.80, 3.6] | 0.938 | 5.3 (3.9 to 7.0) / 22.5 (20.4 to 23.7) |
+
+### phone: iPhone12Pro_to_SamsungGN20U (1149 originals judged)
+
+| fakes | score | target P_miss | P_miss fixed | P_fa fixed | AUC | K = 100: P_miss / P_fa, mean (q10 to q90) |
+|---|---|---|---|---|---|---|
+| EHPI55 | `hamming` | 0.01 | 27.4 [24.9, 30.1] | 37.0 [34.2, 39.9] | 0.727 | 1.4 (0.26 to 3.7) / 99.0 (97.7 to 99.6) |
+| EHPI55 | `hamming` | 0.05 | 39.6 [36.8, 42.5] | 20.2 [17.9, 22.6] | 0.727 | 6.5 (4.8 to 8.2) / 94.7 (91.2 to 97.0) |
+| EHPI55 | `centered_z` | 0.01 | 26.3 [23.8, 28.9] | 40.2 [37.4, 43.1] | 0.729 | 1.5 (0.35 to 3.5) / 99.0 (97.8 to 99.5) |
+| EHPI55 | `centered_z` | 0.05 | 39.3 [36.4, 42.1] | 20.7 [18.4, 23.2] | 0.729 | 6.6 (5.0 to 8.0) / 94.5 (91.7 to 96.7) |
+| EHPI55 | `pll` | 0.01 | 35.0 [32.2, 37.8] | 1.6 [0.93, 2.5] | 0.864 | 1.5 (0.61 to 3.9) / 98.8 (96.6 to 99.5) |
+| EHPI55 | `pll` | 0.05 | 47.5 [44.6, 50.5] | 0.35 [0.10, 0.89] | 0.864 | 6.5 (5.0 to 8.4) / 89.2 (80.9 to 95.9) |
+| EHPI55 | `masked_hamming` | 0.01 | 45.7 [42.8, 48.6] | 0.09 [0.00, 0.48] | 0.875 | 1.5 (0.61 to 3.6) / 98.8 (97.2 to 99.5) |
+| EHPI55 | `masked_hamming` | 0.05 | 57.5 [54.6, 60.4] | 0.09 [0.00, 0.48] | 0.875 | 6.7 (4.9 to 8.7) / 87.5 (77.3 to 95.8) |
+| EHPI55 | `binned_mahalanobis` | 0.01 | 20.2 [17.9, 22.6] | 53.7 [50.8, 56.6] | 0.718 | 1.5 (0.61 to 3.0) / 98.9 (97.7 to 99.5) |
+| EHPI55 | `binned_mahalanobis` | 0.05 | 38.1 [35.3, 41.0] | 25.8 [23.3, 28.4] | 0.718 | 6.2 (4.8 to 7.6) / 92.4 (88.7 to 96.3) |
+
+### phone: SamsungGN20U_to_iPhone12Pro (1149 originals judged)
+
+| fakes | score | target P_miss | P_miss fixed | P_fa fixed | AUC | K = 100: P_miss / P_fa, mean (q10 to q90) |
+|---|---|---|---|---|---|---|
+| EHPI55 | `hamming` | 0.01 | 0.09 [0.00, 0.48] | 100.0 [99.7, 100.0] | 0.855 | 0.89 (0.17 to 1.9) / 79.8 (72.5 to 86.2) |
+| EHPI55 | `hamming` | 0.05 | 0.09 [0.00, 0.48] | 99.2 [98.5, 99.6] | 0.855 | 5.5 (3.0 to 8.5) / 58.2 (50.8 to 68.2) |
+| EHPI55 | `centered_z` | 0.01 | 0.09 [0.00, 0.48] | 100.0 [99.7, 100.0] | 0.855 | 0.98 (0.35 to 2.0) / 79.6 (72.3 to 85.5) |
+| EHPI55 | `centered_z` | 0.05 | 0.09 [0.00, 0.48] | 99.0 [98.3, 99.5] | 0.855 | 5.5 (3.1 to 8.0) / 60.1 (52.4 to 67.5) |
+| EHPI55 | `pll` | 0.01 | 0.09 [0.00, 0.48] | 100.0 [99.7, 100.0] | 0.996 | 0.94 (0.34 to 1.7) / 17.2 (7.4 to 36.0) |
+| EHPI55 | `pll` | 0.05 | 0.09 [0.00, 0.48] | 91.3 [89.5, 92.9] | 0.996 | 5.3 (3.4 to 7.5) / 1.6 (0.61 to 3.1) |
+| EHPI55 | `masked_hamming` | 0.01 | 0.09 [0.00, 0.48] | 99.7 [99.1, 99.9] | 0.998 | 0.99 (0.35 to 1.9) / 7.2 (1.2 to 10.6) |
+| EHPI55 | `masked_hamming` | 0.05 | 0.09 [0.00, 0.48] | 71.9 [69.2, 74.5] | 0.998 | 5.1 (3.5 to 6.8) / 0.36 (0.26 to 0.52) |
+| EHPI55 | `binned_mahalanobis` | 0.01 | 6.9 [5.5, 8.5] | 83.9 [81.6, 86.0] | 0.691 | 0.98 (0.17 to 1.7) / 96.2 (93.4 to 99.1) |
+| EHPI55 | `binned_mahalanobis` | 0.05 | 37.3 [34.5, 40.2] | 35.6 [32.8, 38.4] | 0.691 | 4.9 (3.4 to 6.9) / 84.2 (80.0 to 87.9) |
+
+## Seeds of every result file
+
+MISSING means the config has no seed: fine only for a script that draws nothing at random.
+
+| file | experiment | stage | commit | seed |
+|---|---|---|---|---|
+| c2a_0e700071.json | c2a_transfer | - | fede38d | 0 |
+| c2a_5a625030.json | c2a_transfer | - | e442eb9 | 0 |
+| c2a_ddd299f8.json | c2a_transfer | - | 0f5d9de | 0 |
+| c2a_fakes_a3385f88.json | c2a_fakes | dev | fede38d | 0 |
+| c2b_b31c53db.json | c2b_session | - | a333c0b | 0 |
+| c3a_a15ac808.json | c3a_detection | dev | 05eacad | 0 |
+| e0_88674298.json | e0_sanity | dev | a0b90aa | 0 |
+| announced_tests_7296d483.json | announced_tests | test | d9b576a | MISSING |
+| c2a_fakes_cf4473d8_test.json | c2a_fakes | test | d9b576a | 0 |
+| c3a_9cf8e64f_test.json | c3a_detection | test | d9b576a | 0 |
+| c3b_da8d244e_test.json | c3b_two_pass | test | d9b576a | 0 |
+| c3c_22649601_test.json | c3c_oracle | test | d9b576a | 0 |
+| p1_3f59ea51_test.json | p1_vote | test | d9b576a | 0 |
+| p2_9ab82b5b_test.json | p2_best_of_3 | test | d9b576a | 0 |
+| p3_1224833c_test.json | p3_context_mask | test | d9b576a | 0 |
