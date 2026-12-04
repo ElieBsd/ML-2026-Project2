@@ -29,7 +29,7 @@ model:
   # 32.2 s. All three are kept, decided before any run: the runs are made overnight, so the
   # longer training time of S32 is not a constraint.
   variants: {S8: [8, 16, 32], S16: [16, 32, 64], S32: [32, 64, 128]}
-  chosen: null               # written by hand from the development selection, before the freeze commit
+  chosen: S32                # written by hand from the development selection, before the freeze commit
 train:
   lr: 0.001
   weight_decay: 0.0001
