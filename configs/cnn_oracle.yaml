@@ -51,4 +51,4 @@ selection: {criterion: balanced_log_loss, relation: same, tie: 0.0001}
 c3c_reference:
   dev: results/c3c_cd5dc7c7.json
   test: results/c3c_22649601_test.json
-freeze_commit: null          # --stage test refuses to run without it
+freeze_commit: "acff60779858ee0f427a028959fdf9627887c7a8"         # --stage test refuses to run without it
