@@ -84,22 +84,28 @@ def _results():
         }
     for p in table1.PRINTERS:
         # trained on the printer of the originals: 0.0 on its own fakes, 0.4 on the others;
-        # trained on the other printer: 0.0 on its own fakes, 0.8 on those of the originals
+        # trained on the other printer: 0.0 on its own fakes, 0.8 on those of the originals;
+        # 0.1 more when the template estimate differs; trained on all types: 0.01 to 0.04
         oracle = {}
         for row in LONG:
             own = row.startswith(p)
-            oracle[row] = {
-                "logistic": {
-                    fk: {A: {"conformal": _img(0.0 if fk == row else (0.4 if own else 0.8))}}
-                    for fk in LONG
-                }
-            }
+
+            def value(fk, row=row, own=own):
+                if fk == row:
+                    return 0.0
+                return (0.4 if own else 0.8) + (0.1 if fk[-5:] != row[-5:] else 0.0)
+
+            oracle[row] = {"logistic": {fk: {A: {"conformal": _img(value(fk))}} for fk in LONG}}
+        oracle["all"] = {
+            "logistic": {fk: {A: {"conformal": _img((i + 1) / 100)}} for i, fk in enumerate(LONG)}
+        }
         conditions[f"scanner {p}"] = {"oracle": oracle}
     by_c = {
         c: {a: {A: {"conformal": {"p_fa": v}}} for a in table1.ATTACKS}
         for c, v in (("0.1", 0.9), ("10.0", 0.7))
     }
     batch = {a: {"logistic": logistic(table1.ATTACKS, 0.05)} for a in table1.ATTACKS}
+    batch["all"] = {"logistic": logistic(table1.ATTACKS, 0.02)}
     batch["unique V_U (all attacks)"] = {
         "logistic": logistic(table1.ATTACKS, 0.7),
         "logistic_by_C": by_c,
@@ -124,14 +130,28 @@ def test_scanner_columns_are_ranges_without_interval():
     assert same.ci is None
 
 
-def test_oracle_scanner_cells_cross_the_printers():
-    same, other = (cells for _, cells in table1.oracle_rows(_results()["c3c"]))
-    assert same["scanner_same"].p_fa == (0.0, 0.0)
-    # same-printer fakes judged by models trained on the other printer's fakes
+def test_other_printer_keeps_the_estimate():
+    assert table1.other_printer("HPI55_EHPI76") == "HPI76_EHPI76"
+    assert table1.other_printer("HPI76_EHPI55") == "HPI55_EHPI55"
+
+
+def test_oracle_same_condition_is_the_model_trained_on_all_fakes():
+    same, _ = (cells for _, cells in table1.oracle_rows(_results()["c3c"]))
+    # model "all": fakes HPI55_* are 0.01 and 0.02, HPI76_* are 0.03 and 0.04
+    assert same["scanner_same"].p_fa == pytest.approx((0.01, 0.04))
+    assert same["scanner_other"].p_fa == pytest.approx((0.01, 0.04))
+    assert same["otsu+unsharp"].p_fa == (0.02,)  # not the model trained on otsu+unsharp
+    assert same["iPhone"].p_fa == (0.01,)
+
+
+def test_oracle_scanner_other_condition_keeps_the_estimate():
+    _, other = (cells for _, cells in table1.oracle_rows(_results()["c3c"]))
+    # same-printer fakes judged by the model trained on the same estimate, other printer
     assert other["scanner_same"].p_fa == (0.8, 0.8)
-    # other-printer fakes judged by models trained on the same printer's fakes
+    # other-printer fakes judged by the model trained on the same estimate, same printer
     assert other["scanner_other"].p_fa == (0.4, 0.4)
     assert other["iPhone"].p_fa == (0.3,)
+    assert other["deep+unsharp"].p_fa == (0.7,)
 
 
 def test_extension_rows_fill_only_their_columns():

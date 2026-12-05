@@ -5,6 +5,19 @@
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage{placeins}
+
+% Let figures and tables fill more of a page, so they stay close to their text.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
+% A page of figures only starts at the top, not centred.
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@dblfptop}{0pt}
+\makeatother
 
 % Figures are drawn by the scripts of experiments/ into report/figures/.
 \graphicspath{{figures/}}
@@ -123,6 +136,8 @@ the same printer (13.2\,\% and 11.4\,\%) but not to the other printer (2.7\,\%).
 \todo{what this changes for provable guarantees; limitations (3 printers, 7 session pairs, 2 phones; Scantrust frame; fakes in one session per dataset); what did not work.}
 
 % ------------------------------------------------- outside the page limit from here on
+% All figures and tables of the results are placed before this point (4-page limit).
+\FloatBarrier
 \section*{Ethical risks}
 \todo{200 to 400 words: overconfident deployment; stakeholders; how we measured it; what we did about it; dual use.}
 

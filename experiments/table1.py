@@ -15,12 +15,20 @@ Rows:
   Hamming distance on the same positions; likelihood ratio against the averaging
   attacker (vote); minimum of the masked Hamming distance over three phone captures,
   next to one capture of the same experiment;
-- oracle (trained with fakes): logistic regression trained on fakes of the same
-  condition, and on fakes of another condition (other phone, the other printer's fakes,
-  another Scantrust session).
+- oracle (trained with fakes): logistic regression, and the small CNN when its result
+  exists, each trained on fakes of the same condition and on fakes of another condition.
+  Same condition: the model trained on all fake types of the session (phones: on the
+  phone judged). Other condition: the model trained on the other phone; on the scanner,
+  the model trained on the fakes of the same template estimate reprinted on the other
+  printer; on Scantrust, the model trained on another session (unique_cdp).
 
 No data is read: only the test-stage results of the detection, oracle, vote, three-capture
-and context-mask experiments. By default they are the results of the frozen configs.
+and context-mask experiments, and of the CNN oracle if it was run. By default they are the
+results of the frozen configs.
+
+The CNN was trained with three seeds: its cells give the median P_fa over the seeds, the
+interval and the realized P_miss of the median seed, and the range over the seeds in
+brackets.
 
 Usage:
     python -m experiments.table1
@@ -45,7 +53,12 @@ SOURCES = {
     "p1": "p1_vote",
     "p2": "p2_best_of_3",
     "p3": "p3_context_mask",
+    "cnn": "cnn_oracle",
 }
+OPTIONAL = ("cnn",)  # no rows for these if their result does not exist
+CONFIG_NAMES = {"cnn": "cnn_oracle"}  # config file name, when it is not the source name
+ALL_FAKES = "all"  # row of the oracle result trained on all fake types of the session
+OTHER_SESSION = "unique V_U (all attacks)"
 SCORES = (
     ("hamming", "Hamming distance"),
     ("pcor", "Pearson correlation"),
@@ -63,11 +76,16 @@ SHADE_MAX = 55  # percent of the shading colour at P_fa = 1
 
 @dataclass(frozen=True)
 class Cell:
-    """P_fa and P_miss of one cell, each a value or a (low, high) range, and the CI."""
+    """P_fa and P_miss of one cell, each a value or a (low, high) range, and the CI.
+
+    seeds, for a model trained with several seeds: the (low, high) range of P_fa and of
+    P_miss over the seeds.
+    """
 
     p_fa: tuple
     p_miss: tuple
     ci: tuple | None = None
+    seeds: tuple | None = None
 
     @property
     def worst(self) -> float:
@@ -75,11 +93,17 @@ class Cell:
 
 
 def point(res: dict, ci_key: str = "p_fa_ci") -> Cell:
-    return Cell((res["p_fa"],), (res["p_miss"],), tuple(res[ci_key]))
+    seeds = None
+    if "p_fa_range" in res:
+        seeds = (tuple(res["p_fa_range"]), tuple(res["p_miss_range"]))
+    return Cell((res["p_fa"],), (res["p_miss"],), tuple(res[ci_key]), seeds)
 
 
 def spread(cells: list) -> Cell:
-    """Range over several cells (no interval: they are different conditions)."""
+    """Range over several cells (no interval: they are different conditions).
+
+    For a model trained with several seeds, the range is over the medians of the cells.
+    """
     fa = [v for c in cells for v in c.p_fa]
     miss = [v for c in cells for v in c.p_miss]
     return Cell((min(fa), max(fa)), (min(miss), max(miss)))
@@ -87,8 +111,10 @@ def spread(cells: list) -> Cell:
 
 def result_path(name: str) -> Path:
     """Test-stage result file written by an experiment for its frozen config."""
-    text = (ROOT / "configs" / f"{name}.yaml").read_text()
-    return ROOT / "results" / f"{name}_{hashlib.sha1(text.encode()).hexdigest()[:8]}_test.json"
+    config = CONFIG_NAMES.get(name, name)
+    text = (ROOT / "configs" / f"{config}.yaml").read_text()
+    digest = hashlib.sha1(text.encode()).hexdigest()[:8]
+    return ROOT / "results" / f"{config}_{digest}_test.json"
 
 
 def load(path: Path, experiment: str) -> dict:
@@ -172,48 +198,55 @@ def extension_rows(p1: dict, p2: dict, p3: dict) -> list:
     return rows
 
 
-def _logistic(c3c: dict, cond: str, row: str, fakes: str) -> Cell:
-    res = c3c["conditions"][cond]["oracle"][row]["logistic"][fakes][ALPHA]["conformal"]
+def _logistic(result: dict, cond: str, row: str, fakes: str, model: str = "logistic") -> Cell:
+    """One oracle cell: model trained as in row, judging the fakes of type fakes.
+
+    For the CNN, the key "cnn" holds the summary over seeds (median P_fa; interval and
+    P_miss of the median seed; ranges over seeds), never the per-seed results.
+    """
+    res = result["conditions"][cond]["oracle"][row][model][fakes][ALPHA]["conformal"]
     return point(res)
 
 
-def oracle_rows(c3c: dict) -> list:
+def other_printer(fake: str) -> str:
+    """Fakes of the same template estimate reprinted on the other printer."""
+    printer, estimate = fake.split("_")
+    (other,) = (p for p in PRINTERS if p != printer)
+    return f"{other}_{estimate}"
+
+
+def oracle_rows(result: dict, model: str = "logistic", label: str = "logistic") -> list:
     same, other = {}, {}
     for col, ph, other_ph in (
         ("iPhone", PHONES[0], PHONES[1]),
         ("Samsung", PHONES[1], PHONES[0]),
     ):
-        same[col] = _logistic(c3c, f"mobile {ph}", f"trained on {ph}", "EHPI55")
-        other[col] = _logistic(c3c, f"mobile {ph}", f"trained on {other_ph}", "EHPI55")
+        same[col] = _logistic(result, f"mobile {ph}", f"trained on {ph}", "EHPI55", model)
+        other[col] = _logistic(result, f"mobile {ph}", f"trained on {other_ph}", "EHPI55", model)
     for col, judged_same in (("scanner_same", True), ("scanner_other", False)):
-        diag, cross = [], []
+        all_fakes, cross = [], []
         for p in PRINTERS:
-            judged = scanner_fakes(p, judged_same, "long")
-            trained_other = scanner_fakes(p, not judged_same, "long")
-            diag += [_logistic(c3c, f"scanner {p}", fk, fk) for fk in judged]
-            cross += [
-                _logistic(c3c, f"scanner {p}", row, fk) for row in trained_other for fk in judged
-            ]
-        same[col], other[col] = spread(diag), spread(cross)
+            for fk in scanner_fakes(p, judged_same, "long"):
+                all_fakes.append(_logistic(result, f"scanner {p}", ALL_FAKES, fk, model))
+                cross.append(_logistic(result, f"scanner {p}", other_printer(fk), fk, model))
+        same[col], other[col] = spread(all_fakes), spread(cross)
     for attack in ATTACKS:
-        same[attack] = _logistic(c3c, "batch", attack, attack)
-        other[attack] = _logistic(c3c, "batch", "unique V_U (all attacks)", attack)
+        same[attack] = _logistic(result, "batch", ALL_FAKES, attack, model)
+        other[attack] = _logistic(result, "batch", OTHER_SESSION, attack, model)
     return [
-        ("logistic, same condition", same),
-        (r"logistic, other condition$^\S$", other),
+        (f"{label}, same condition", same),
+        (rf"{label}, other condition$^\S$", other),
     ]
 
 
 def other_session_by_c(c3c: dict) -> dict:
     """Range of P_fa over the grid of C, for the other-session oracle cells."""
-    grid = c3c["conditions"]["batch"]["oracle"]["unique V_U (all attacks)"]["logistic_by_C"]
+    grid = c3c["conditions"]["batch"]["oracle"][OTHER_SESSION]["logistic_by_C"]
     out = {}
     for attack in ATTACKS:
         values = [grid[c][attack][ALPHA]["conformal"]["p_fa"] for c in grid]
         out[attack] = (min(values), max(values))
-    chosen = {
-        m["C"] for m in c3c["conditions"]["batch"]["oracle"]["unique V_U (all attacks)"]["models"]
-    }
+    chosen = {m["C"] for m in c3c["conditions"]["batch"]["oracle"][OTHER_SESSION]["models"]}
     return {"range": out, "chosen": sorted(chosen)}
 
 
@@ -248,7 +281,16 @@ def cell_tex(cell: Cell | None, bold: bool) -> str:
     if bold:
         top = rf"\textbf{{{top}}}"
     ci = f"[{pct(cell.ci[0])}, {pct(cell.ci[1])}]" if cell.ci else "range"
-    return rf"\tcell{{{shade(cell.worst)}}}{{{top}}}{{{ci}}}{{{span(cell.p_miss)}}}"
+    miss = span(cell.p_miss)
+    if cell.seeds:
+        fa_seeds, miss_seeds = cell.seeds
+        top += rf"\,{{\tiny[{span(fa_seeds)}]}}"
+        miss += f" [{span(miss_seeds)}]"
+    return rf"\tcell{{{shade(cell.worst)}}}{{{top}}}{{{ci}}}{{{miss}}}"
+
+
+def has_seeds(blocks: list) -> bool:
+    return any(cell.seeds for _, rows in blocks for _, cells in rows for cell in cells.values())
 
 
 def render(blocks: list, by_c: dict, sources: dict) -> str:
@@ -262,7 +304,8 @@ def render(blocks: list, by_c: dict, sources: dict) -> str:
         r"  \definecolor{pfa}{HTML}{D6604D}",
         (
             r"  \providecommand{\tcell}[4]{\begin{tabular}[t]{@{}c@{}}"
-            r"{\setlength{\fboxsep}{1.2pt}\colorbox{pfa!#1}{\makebox[4.6em]{\strut #2}}}\\[-2.5pt]"
+            r"\sbox0{\strut #2}\ifdim\wd0<4.6em\sbox0{\makebox[4.6em]{\strut #2}}\fi"
+            r"{\setlength{\fboxsep}{1.2pt}\colorbox{pfa!#1}{\usebox0}}\\[-2.5pt]"
             r"{\fontsize{5.5}{6}\selectfont #3\enspace\textit{#4}}\end{tabular}}"
         ),
         (
@@ -300,12 +343,19 @@ def render(blocks: list, by_c: dict, sources: dict) -> str:
         r" $^\dagger$Positions where the context masks can be learned; on Scantrust they leave"
         r" out the frame, so these rows do not compare with the masked Hamming row."
         r" $^\ddagger$Codebook block of the three-capture experiment, not that of the rows above."
-        r" $^\S$Other phone, fakes of the other printer, another Scantrust session; $C="
+        r" Oracle, same condition: trained on all fake types of the session (phone: its own)."
+        r" $^\S$Other phone, same estimate reprinted on the other printer, another Scantrust"
+        r" session; logistic $C="
         + ", ".join(f"{c:g}" for c in by_c["chosen"])
         + r"$ chosen by cross-validation, and over the grid $C\in\{10^{-3},\dots,10^{2}\}$: "
         + ", ".join(f"{span(by_c['range'][a])} ({a})" for a in ATTACKS)
         + "."
     )
+    if has_seeds(blocks):
+        notes += (
+            r" CNN: median of 3 training seeds; interval and realized $\Pmiss$ of the median"
+            r" seed; range over seeds in brackets (scanner columns: range of the medians)."
+        )
     lines += [
         r"    \bottomrule",
         r"  \end{tabular}",
@@ -324,9 +374,25 @@ def build(results: dict) -> tuple[list, dict]:
             "Extensions without fakes",
             extension_rows(results["p1"], results["p2"], results["p3"]),
         ),
-        ("Oracle: trained with fakes", oracle_rows(results["c3c"])),
     ]
+    oracle = oracle_rows(results["c3c"])
+    if "cnn" in results:
+        oracle += oracle_rows(results["cnn"], model="cnn", label="CNN")
+    blocks.append(("Oracle: trained with fakes", oracle))
     return blocks, other_session_by_c(results["c3c"])
+
+
+def default_path(name: str) -> Path | None:
+    """Result of the frozen config; None for an optional source that was not run."""
+    try:
+        path = result_path(name)
+    except FileNotFoundError:
+        if name in OPTIONAL:
+            return None
+        raise
+    if name in OPTIONAL and not path.exists():
+        return None
+    return path
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -336,7 +402,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     results, sources = {}, {}
     for name, experiment in SOURCES.items():
-        path = getattr(args, name) or result_path(name)
+        path = getattr(args, name) or default_path(name)
+        if path is None:
+            print(f"no {experiment} test-stage result: no {name} rows")
+            continue
         results[name] = load(path, experiment)
         sources[path.name] = results[name]["git"]
         print(f"{path.name}: git {results[name]['git']}")
