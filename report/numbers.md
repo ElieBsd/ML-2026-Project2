@@ -1,14 +1,154 @@
 # Numbers of the report with their 95 % intervals
 
-Written by `python -m experiments.report_numbers` from the result files below; do not edit by hand. Rates in %. Intervals: Clopper-Pearson, 95 %. Target P_miss 5 % unless stated.
+Written by `python -m experiments.report_numbers` from the result files below; do not edit by hand. Rates in %. Intervals 95 %: bootstrap over templates for the noise and flip-model numbers, Clopper-Pearson for rates of images. Target P_miss 5 % unless stated.
 
 ## Inputs
 
 | experiment | file | commit |
 |---|---|---|
+| c1a | c1a_46af6de4.json | 46ab114 |
+| c1b | c1b_5d790c8a.json | 46ab114 |
 | c2a | c2a_0e700071.json | fede38d |
-| c2b | c2b_b31c53db.json | a333c0b |
+| c2b | c2b_b31c53db.json | 46ab114 |
 | c2a_fakes | c2a_fakes_cf4473d8_test.json | d9b576a |
+
+## Noise of originals that the 3x3 model misses
+
+rho: share of the flip noise predicted by the 3x3 model (BPC) that is reproducible between two reads of the same template (prints, scans or captures). Null: 200 draws from the 3x3 model on the same templates.
+
+| set | templates x reads | rho [95 % CI] | null: 2.5 to 97.5 % of 200 draws |
+|---|---|---|---|
+| Indigo, prints_HPI55_s1 | 1355 x 10 | 0.248 [0.247, 0.250] | -0.0001 to 0.0001 |
+| Indigo, prints_HPI76_s1 | 1429 x 3 | 0.190 [0.188, 0.192] | -0.0002 to 0.0002 |
+| Indigo, scans_HPI55_s1 | 1289 x 4 | 0.554 [0.551, 0.557] | -0.0001 to 0.0002 |
+| Indigo, scans_HPI55_s0 | 720 x 3 | 0.510 [0.500, 0.521] | -0.0003 to 0.0003 |
+| Indigo, scans_HPI76_s0 | 720 x 3 | 0.338 [0.335, 0.341] | -0.0002 to 0.0003 |
+| Indigo, captures_iPhone | 1413 x 6 | 0.576 [0.572, 0.579] | -0.0001 to 0.0001 |
+| Indigo, captures_Samsung | 1435 x 6 | 0.556 [0.553, 0.559] | -0.0001 to 0.0001 |
+| Scantrust batch_cdp, between prints | 50 x 50 | 0.232 [0.224, 0.238] | -0.0001 to 0.0003 |
+| Scantrust batch_cdp, same sheet | 50 x 50 | 0.237 [0.228, 0.242] | -0.0004 to 0.0005 |
+| Scantrust batch_cdp, other sheets | 50 x 50 | 0.231 [0.223, 0.237] | -0.0001 to 0.0003 |
+
+Sets of prints (Indigo prints_*, Scantrust batch_cdp between prints): largest absolute bound of the null range: 0.00030.
+
+### Split of the noise (%)
+
+| split | template | print | capture |
+|---|---|---|---|
+| HPI55 | 24.8 [24.7, 25.0] | 30.6 [30.2, 30.9] | 44.6 [44.3, 44.9] |
+| HPI55_scans_session0 | 24.8 [24.7, 25.0] | 26.2 [25.1, 27.3] | 49.0 [47.9, 50.0] |
+| HPI76_scans_session0 | 19.0 [18.8, 19.2] | 14.8 [14.4, 15.1] | 66.2 [65.9, 66.5] |
+
+### rho between prints by reliability class
+
+| P_b class | prints_HPI55_s1 | prints_HPI76_s1 | Scantrust batch_cdp |
+|---|---|---|---|
+| 0.00 to 0.01 | 0.036 [0.032, 0.036] | 0.035 [0.028, 0.038] | -0.061 [-0.249, -0.037] |
+| 0.01 to 0.05 | 0.081 [0.079, 0.083] | 0.085 [0.082, 0.087] | 0.088 [0.062, 0.098] |
+| 0.05 to 0.15 | 0.186 [0.183, 0.188] | 0.126 [0.124, 0.129] | 0.168 [0.154, 0.174] |
+| 0.15 to 0.30 | 0.263 [0.261, 0.265] | 0.191 [0.188, 0.193] | 0.233 [0.224, 0.244] |
+| 0.30 to 0.50 | 0.308 [0.305, 0.309] | 0.235 [0.232, 0.237] | 0.272 [0.263, 0.281] |
+| 0.50 to 0.70 | 0.308 [0.306, 0.311] | 0.243 [0.240, 0.245] | 0.269 [0.261, 0.281] |
+| 0.70 to 0.90 | 0.276 [0.274, 0.277] | 0.208 [0.206, 0.210] | 0.235 [0.222, 0.242] |
+| 0.90 to 1.00 | 0.156 [0.155, 0.158] | - | 0.121 [0.085, 0.140] |
+
+### Image effect
+
+Standard deviation of the flip rate of an image beyond the binomial noise, over the binomial standard deviation, per file.
+
+| files | n files | lowest [95 % CI] to highest [95 % CI] |
+|---|---|---|
+| Indigo scans | 24 | 7.9 [7.6, 8.2] to 15.4 [14.7, 16.2] |
+| Indigo phone captures | 12 | 6.4 [6.1, 6.6] to 13.1 [12.3, 13.9] |
+
+| set | image / binomial [95 % CI] | null: 2.5 to 97.5 % | total / binomial |
+|---|---|---|---|
+| Scantrust batch_cdp | 0.90 [0.75, 1.05] | 0.00 to 0.24 | 1.35 [1.25, 1.45] |
+| Scantrust unique_cdp (templates of the pool) | 0.68 [0.62, 0.72] | 0.00 to 0.22 | 1.21 [1.18, 1.23] |
+
+## Flip models with a larger context
+
+Log-loss per symbol read on templates never used for fitting; gain and reproducible part left are relative to the 3x3 table of the same test set.
+
+### Indigo HPI55 session 1, held-out templates (275 x 10)
+
+| model | log-loss (nats) [95 % CI] | gain over the 3x3 table, % [95 % CI] | reproducible part left, rho [95 % CI] |
+|---|---|---|---|
+| constant rate | 0.4716 [0.4698, 0.4734] | -95.3 [-96.3, -94.3] | 0.627 [0.625, 0.630] |
+| 3x3 table (BPC codebook) | 0.2414 [0.2401, 0.2428] | 0.0 [0.0, 0.0] | 0.246 [0.241, 0.251] |
+| 13-cell table with back-off | 0.2229 [0.2216, 0.2244] | 7.7 [7.6, 7.8] | 0.179 [0.173, 0.184] |
+| 21-cell table with back-off | 0.2131 [0.2117, 0.2147] | 11.7 [11.6, 11.9] | 0.139 [0.133, 0.144] |
+| 5x5 table with back-off | 0.2131 [0.2117, 0.2146] | 11.7 [11.6, 11.9] | 0.138 [0.132, 0.144] |
+| logistic regression on the ring | 0.2317 [0.2304, 0.2331] | 4.0 [4.0, 4.1] | 0.208 [0.202, 0.213] |
+| boosted trees, 5x5 window | 0.2119 [0.2105, 0.2134] | 12.2 [12.1, 12.4] | 0.140 [0.134, 0.146] |
+| boosted trees, 7x7 window | 0.2107 [0.2094, 0.2122] | 12.7 [12.5, 12.9] | 0.141 [0.135, 0.146] |
+| per-position ceiling | 0.1980 [0.1968, 0.1994] | 18.0 | - |
+
+### Indigo HPI55 session 0, models of session 1 (275 x 1)
+
+| model | log-loss (nats) [95 % CI] | gain over the 3x3 table, % [95 % CI] | reproducible part left, rho [95 % CI] |
+|---|---|---|---|
+| constant rate | 0.4827 [0.4809, 0.4846] | -101.3 [-102.8, -99.9] | - |
+| 3x3 table (BPC codebook) | 0.2398 [0.2377, 0.2418] | 0.0 [0.0, 0.0] | - |
+| 13-cell table with back-off | 0.2200 [0.2178, 0.2221] | 8.3 [8.1, 8.4] | - |
+| 21-cell table with back-off | 0.2082 [0.2061, 0.2105] | 13.1 [13.0, 13.3] | - |
+| 5x5 table with back-off | 0.2082 [0.2060, 0.2104] | 13.2 [13.0, 13.4] | - |
+| logistic regression on the ring | 0.2308 [0.2287, 0.2329] | 3.7 [3.6, 3.8] | - |
+| boosted trees, 5x5 window | 0.2068 [0.2047, 0.2089] | 13.8 [13.6, 13.9] | - |
+| boosted trees, 7x7 window | 0.2054 [0.2033, 0.2076] | 14.3 [14.1, 14.5] | - |
+
+### Indigo HPI55 session 2, models of session 1 (256 x 1)
+
+| model | log-loss (nats) [95 % CI] | gain over the 3x3 table, % [95 % CI] | reproducible part left, rho [95 % CI] |
+|---|---|---|---|
+| constant rate | 0.5159 [0.5140, 0.5178] | -97.3 [-98.8, -95.9] | - |
+| 3x3 table (BPC codebook) | 0.2614 [0.2593, 0.2636] | 0.0 [0.0, 0.0] | - |
+| 13-cell table with back-off | 0.2426 [0.2404, 0.2449] | 7.2 [7.1, 7.3] | - |
+| 21-cell table with back-off | 0.2318 [0.2293, 0.2343] | 11.3 [11.1, 11.6] | - |
+| 5x5 table with back-off | 0.2317 [0.2293, 0.2342] | 11.4 [11.1, 11.6] | - |
+| logistic regression on the ring | 0.2529 [0.2506, 0.2552] | 3.3 [3.1, 3.4] | - |
+| boosted trees, 5x5 window | 0.2285 [0.2262, 0.2308] | 12.6 [12.4, 12.8] | - |
+| boosted trees, 7x7 window | 0.2265 [0.2242, 0.2288] | 13.4 [13.2, 13.6] | - |
+
+### Indigo HPI76 session 1, models of HPI55 (275 x 3)
+
+| model | log-loss (nats) [95 % CI] | gain over the 3x3 table, % [95 % CI] | reproducible part left, rho [95 % CI] |
+|---|---|---|---|
+| constant rate | 0.4556 [0.4540, 0.4573] | -8.4 [-9.4, -7.5] | 0.443 [0.439, 0.447] |
+| 3x3 table (BPC codebook) | 0.4202 [0.4172, 0.4232] | 0.0 [0.0, 0.0] | -0.126 [-0.135, -0.118] |
+| 13-cell table with back-off | 0.4104 [0.4070, 0.4138] | 2.3 [2.2, 2.5] | -0.227 [-0.237, -0.218] |
+| 21-cell table with back-off | 0.4088 [0.4050, 0.4125] | 2.7 [2.5, 3.0] | -0.287 [-0.298, -0.278] |
+| 5x5 table with back-off | 0.4090 [0.4052, 0.4127] | 2.7 [2.4, 2.9] | -0.288 [-0.298, -0.279] |
+| logistic regression on the ring | 0.4144 [0.4112, 0.4176] | 1.4 [1.3, 1.5] | -0.184 [-0.194, -0.175] |
+| boosted trees, 5x5 window | 0.4041 [0.4005, 0.4077] | 3.8 [3.6, 4.0] | -0.285 [-0.295, -0.275] |
+| boosted trees, 7x7 window | 0.4064 [0.4028, 0.4099] | 3.3 [3.1, 3.5] | -0.284 [-0.295, -0.275] |
+
+### Scantrust, same session (unique_cdp), held-out templates (1000 x 1)
+
+| model | log-loss (nats) [95 % CI] | gain over the 3x3 table, % [95 % CI] | reproducible part left, rho [95 % CI] |
+|---|---|---|---|
+| constant rate | 0.5987 [0.5982, 0.5992] | -78.1 [-78.6, -77.6] | - |
+| 3x3 table (BPC codebook) | 0.3362 [0.3352, 0.3372] | 0.0 [0.0, 0.0] | - |
+| 13-cell table with back-off | 0.3093 [0.3082, 0.3103] | 8.0 [7.9, 8.1] | - |
+| 21-cell table with back-off | 0.3022 [0.3011, 0.3033] | 10.1 [10.0, 10.2] | - |
+| 5x5 table with back-off | 0.3022 [0.3011, 0.3033] | 10.1 [10.0, 10.2] | - |
+| logistic regression on the ring | 0.2775 [0.2762, 0.2786] | 17.5 [17.3, 17.7] | - |
+| boosted trees, 5x5 window | 0.2737 [0.2726, 0.2748] | 18.6 [18.4, 18.8] | - |
+| boosted trees, 7x7 window | 0.2664 [0.2652, 0.2675] | 20.8 [20.6, 21.0] | - |
+
+### Scantrust, other session (batch_cdp) (50 x 50)
+
+| model | log-loss (nats) [95 % CI] | gain over the 3x3 table, % [95 % CI] | reproducible part left, rho [95 % CI] |
+|---|---|---|---|
+| constant rate | 0.6125 [0.6108, 0.6141] | -60.8 [-62.6, -59.0] | 0.563 [0.556, 0.571] |
+| 3x3 table (BPC codebook) | 0.3810 [0.3760, 0.3859] | 0.0 [0.0, 0.0] | 0.169 [0.159, 0.180] |
+| 13-cell table with back-off | 0.3579 [0.3526, 0.3631] | 6.1 [5.8, 6.3] | 0.098 [0.088, 0.109] |
+| 21-cell table with back-off | 0.3531 [0.3477, 0.3587] | 7.3 [7.0, 7.7] | 0.076 [0.066, 0.086] |
+| 5x5 table with back-off | 0.3532 [0.3477, 0.3587] | 7.3 [6.9, 7.7] | 0.075 [0.065, 0.085] |
+| logistic regression on the ring | 0.3320 [0.3257, 0.3381] | 12.9 [12.2, 13.5] | -0.030 [-0.040, -0.020] |
+| boosted trees, 5x5 window | 0.3270 [0.3210, 0.3329] | 14.2 [13.5, 14.8] | -0.016 [-0.027, -0.006] |
+| boosted trees, 7x7 window | 0.3177 [0.3118, 0.3237] | 16.6 [15.9, 17.3] | 0.018 [0.008, 0.028] |
+| per-position ceiling | 0.2919 [0.2871, 0.2965] | 23.4 | - |
 
 ## A threshold set on originals, applied to another condition
 
@@ -619,18 +759,31 @@ MISSING means the config has no seed: fine only for a script that draws nothing 
 
 | file | experiment | stage | commit | seed |
 |---|---|---|---|---|
-| c2a_0e700071.json | c2a_transfer | - | fede38d | 0 |
-| c2a_5a625030.json | c2a_transfer | - | e442eb9 | 0 |
-| c2a_ddd299f8.json | c2a_transfer | - | 0f5d9de | 0 |
-| c2a_fakes_a3385f88.json | c2a_fakes | dev | fede38d | 0 |
-| c2b_b31c53db.json | c2b_session | - | a333c0b | 0 |
-| c3a_a15ac808.json | c3a_detection | dev | 05eacad | 0 |
-| e0_88674298.json | e0_sanity | dev | a0b90aa | 0 |
 | announced_tests_7296d483.json | announced_tests | test | d9b576a | MISSING |
+| c1a_46af6de4.json | c1a_noise | - | 46ab114 | 0 |
+| c1a_fece28e9.json | c1a_noise | - | 689db01 | 0 |
+| c1b_3d1f3fd6.json | c1b_context | - | 444a17a | 0 |
+| c1b_5d790c8a.json | c1b_context | - | 46ab114 | 0 |
+| c2a_0e700071.json | c2a_transfer | - | fede38d | 0 |
+| c2a_fakes_a3385f88.json | c2a_fakes | dev | fede38d | 0 |
 | c2a_fakes_cf4473d8_test.json | c2a_fakes | test | d9b576a | 0 |
+| c2b_b31c53db.json | c2b_session | - | 46ab114 | 0 |
+| c3a_3cb99c89.json | c3a_detection | dev | 7ea1d7b | 0 |
 | c3a_9cf8e64f_test.json | c3a_detection | test | d9b576a | 0 |
+| c3a_a15ac808.json | c3a_detection | dev | fede38d | 0 |
+| c3b_517f7fa6.json | c3b_two_pass | dev | c01fb29 | 0 |
+| c3b_a95c2631.json | c3b_two_pass | dev | fede38d | 0 |
 | c3b_da8d244e_test.json | c3b_two_pass | test | d9b576a | 0 |
 | c3c_22649601_test.json | c3c_oracle | test | d9b576a | 0 |
+| c3c_85ad1d69.json | c3c_oracle | dev | fede38d | 0 |
+| c3c_cd5dc7c7.json | c3c_oracle | dev | 7ea1d7b | 0 |
+| cnn_oracle_7234e87b_test.json | cnn_oracle | test | 67250dc | 0 |
+| cnn_oracle_e23256e1.json | cnn_oracle | dev | 354e4f4 | 0 |
+| e0_88674298.json | e0_sanity | dev | 689db01 | 0 |
 | p1_3f59ea51_test.json | p1_vote | test | d9b576a | 0 |
+| p1_9560a2b0.json | p1_vote | dev | fede38d | 0 |
+| p2_7469f958.json | p2_best_of_3 | dev | fede38d | 0 |
 | p2_9ab82b5b_test.json | p2_best_of_3 | test | d9b576a | 0 |
 | p3_1224833c_test.json | p3_context_mask | test | d9b576a | 0 |
+| p3_eb05c2ff.json | p3_context_mask | dev | 7ea1d7b | 0 |
+| p3_fac0223f.json | p3_context_mask | dev | 444a17a | 0 |
