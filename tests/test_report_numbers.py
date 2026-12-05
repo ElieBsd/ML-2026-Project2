@@ -101,6 +101,130 @@ def _fakes():
     }
 
 
+def _rho(value, lo, hi, q025=-0.0001, q975=0.0003):
+    return {"value": value, "ci": [lo, hi], "null": {"q025": q025, "q975": q975, "draws": 200}}
+
+
+def _within(rho, n_templates, n_reads, by_class=None):
+    by_class = by_class or [0.04, 0.08, 0.19, 0.26, 0.31, 0.31, 0.28, None]
+    return {
+        "n_templates": n_templates,
+        "n_reads": n_reads,
+        "rho": rho,
+        "rho_ci": [rho - 0.001, rho + 0.001],
+        "null_rho": {"mean": 0.0, "q025": -0.00016, "q975": 0.00018, "draws": 200},
+        "share_by_class": [0.125] * 8,
+        "rho_by_class": by_class,
+        "rho_by_class_ci": [None if v is None else [v - 0.01, v + 0.01] for v in by_class],
+    }
+
+
+def _file(ratio):
+    return {"sd_image_over_binomial": ratio, "sd_image_over_binomial_ci": [ratio - 1, ratio + 1]}
+
+
+def _c1a():
+    split = {
+        part: {"value": v, "ci": [v - 0.002, v + 0.002]}
+        for part, v in (("template", 0.24847), ("print", 0.3056), ("capture", 0.44594))
+    }
+    return {
+        "experiment": "c1a_noise",
+        "git": "689db01aaaa",
+        "config": {"seed": 0},
+        "indigo": {
+            "within": {
+                "prints_HPI55_s1": _within(
+                    0.24847, 1355, 10, [0.04, 0.08, 0.19, 0.26, 0.31, 0.31, 0.28, 0.16]
+                ),
+                "prints_HPI76_s1": _within(0.19025, 1429, 3),
+                "scans_HPI55_s1": {
+                    **_within(0.55406, 1289, 4),
+                    # wider than the null of the prints: must not enter their largest bound
+                    "null_rho": {"mean": 0.0, "q025": -0.0009, "q975": 0.0009, "draws": 200},
+                },
+            },
+            "decomposition": {"HPI55": {**split, "prints": "p", "reads": "r"}},
+            "files": {
+                "variability_HPI55_session1_print1_scan1": _file(11.2),
+                "variability_HPI55_session0_print1_scan1": _file(15.43014),
+                "variability_HPI76_session2_print1_scan1": _file(7.88991),
+                "mobile_original_iPhone12Pro_run5": _file(6.3677),
+                "mobile_original_SamsungGN20U_run1": _file(13.10269),
+            },
+        },
+        "scantrust": {
+            "batch": {
+                "n_templates": 50,
+                "n_reads": 50,
+                "rho": _rho(0.23218, 0.22374, 0.23759, q975=0.0003),
+                "rho_within_sheet": _rho(0.23677, 0.22848, 0.2425),
+                "rho_between_sheets": _rho(0.23115, 0.22282, 0.23662),
+                "rho_by_class": [-0.06, 0.09, 0.17, 0.23, 0.27, 0.27, 0.24, 0.12],
+                "share_by_class": [0.125] * 8,
+                "rho_by_class_ci": [[-0.25, -0.04]] + [[0.0, 0.3]] * 7,
+                "image_sd_image_over_binomial": _rho(0.90211, 0.74984, 1.05382, 0.0, 0.24021),
+                "image_sd_total_over_binomial": _rho(1.34677, 1.24991, 1.45277, 0.969, 1.028),
+            },
+            "unique_pool": {
+                "image_sd_image_over_binomial": _rho(0.67624, 0.62354, 0.72189, 0.0, 0.21642),
+                "image_sd_total_over_binomial": _rho(1.20719, 1.17848, 1.23334, 0.976, 1.023),
+            },
+        },
+    }
+
+
+def _model(logloss, gain, rho_left=None):
+    m = {
+        "logloss": logloss,
+        "logloss_ci": [logloss - 0.001, logloss + 0.001],
+        "gain_vs_3x3": gain,
+        "gain_vs_3x3_ci": [gain - 0.001, gain + 0.001],
+    }
+    if rho_left is not None:
+        m["rho_left"] = rho_left
+        m["rho_left_ci"] = [rho_left - 0.005, rho_left + 0.005]
+    return m
+
+
+def _c1b():
+    indigo_test = {
+        "n_templates": 275,
+        "n_reads": 10,
+        "table_9bits": _model(0.24144, 0.0, 0.24639),
+        "table_25bits": _model(0.21309, 0.11742, 0.13802),
+        "trees_7x7": _model(0.21072, 0.12721, 0.14064),
+        "ceiling": {"logloss": 0.19803, "logloss_ci": [0.19675, 0.19937], "gain_vs_3x3": 0.17978},
+    }
+    return {
+        "experiment": "c1b_context",
+        "git": "444a17abbbb",
+        "config": {"seed": 0},
+        "indigo": {
+            "tests": {
+                "test": indigo_test,
+                "HPI76_session1": {
+                    "n_templates": 275,
+                    "n_reads": 3,
+                    "table_9bits": _model(0.42018, 0.0),
+                    "table_25bits": _model(0.40899, 0.02664),
+                },
+            }
+        },
+        "scantrust": {
+            "tests": {
+                "test_batch": {
+                    "n_templates": 50,
+                    "n_reads": 50,
+                    "table_9bits": _model(0.381, 0.0, 0.16926),
+                    "table_25bits": _model(0.35315, 0.0731, 0.07521),
+                    "new_model": _model(0.3, 0.2),
+                }
+            }
+        },
+    }
+
+
 # ----------------------------------------------------------------------------- helpers
 
 
@@ -206,6 +330,78 @@ def test_fakes_tables():
     assert "5.0 (4.0 to 7.0) / 0.10 (0.0 to 0.20)" in text
 
 
+# ----------------------------------------------------------------------------- noise and flip models
+
+
+def test_rho_tables_give_value_interval_and_null():
+    text = "\n".join(rn.rho_tables(_c1a()))
+    assert "| Indigo, prints_HPI55_s1 | 1355 x 10 | 0.248 [0.247, 0.249] |" in text
+    assert "| Scantrust batch_cdp, between prints | 50 x 50 | 0.232 [0.224, 0.238] |" in text
+    assert "-0.0001 to 0.0003" in text
+    # largest bound of the null over the sets of prints: HPI55, HPI76, Scantrust
+    assert "largest absolute bound of the null range: 0.00030" in text
+
+
+def test_noise_split_in_percent():
+    text = "\n".join(rn.split_table(_c1a()))
+    assert "| HPI55 | 24.8 [24.6, 25.0] | 30.6 [30.4, 30.8] | 44.6 [44.4, 44.8] |" in text
+
+
+def test_rho_by_class_uses_the_reliability_classes():
+    lines = rn.class_table(_c1a())
+    assert lines[0].startswith("| P_b class |")
+    assert "| 0.30 to 0.50 |" in lines[6]
+    assert "0.310 [0.300, 0.320]" in lines[6]
+    assert lines[-1].count("| - |") == 1  # HPI76 has no symbol in the last class
+
+
+def test_image_effect_ranges_over_files():
+    text = "\n".join(rn.image_table(_c1a()))
+    assert "| Indigo scans | 3 | 7.9 [6.9, 8.9] to 15.4 [14.4, 16.4] |" in text
+    assert "| Indigo phone captures | 2 | 6.4 [5.4, 7.4] to 13.1 [12.1, 14.1] |" in text
+    assert "| Scantrust batch_cdp | 0.90 [0.75, 1.05] | 0.00 to 0.24 | 1.35 [1.25, 1.45] |" in text
+
+
+def test_flip_model_tables():
+    text = "\n".join(rn.flip_model_tables(_c1b()))
+    assert "### Indigo HPI55 session 1, held-out templates (275 x 10)" in text
+    assert "| 5x5 table with back-off | 0.2131 [0.2121, 0.2141] | 11.7 [11.6, 11.8] |" in text
+    assert "0.138 [0.133, 0.143]" in text
+    assert "| per-position ceiling | 0.1980 [0.1968, 0.1994] | 18.0 | - |" in text
+    assert "### Indigo HPI76 session 1, models of HPI55" in text
+    assert "| 5x5 table with back-off | 0.4090 [0.4080, 0.4100] | 2.7 [2.6, 2.8] | - |" in text
+    assert "| new_model |" in text  # a model without a label keeps its key
+
+
+def _write_config_and_result(cfg_dir, res_dir, name, config_text, result, stem_hash):
+    (cfg_dir / f"{name}.yaml").write_text(config_text)
+    path = res_dir / f"{name}_{stem_hash}.json"
+    path.write_text(json.dumps(result))
+    return path
+
+
+def test_result_file_by_config_content_when_only_comments_changed(tmp_path, monkeypatch):
+    cfg, res = tmp_path / "configs", tmp_path / "results"
+    cfg.mkdir(), res.mkdir()
+    monkeypatch.setattr(rn, "CONFIGS", cfg)
+    result = {**_c1a(), "config": {"seed": 0, "data_dir": "dataset"}}
+    old = _write_config_and_result(
+        cfg, res, "c1a", "# new comment\nseed: 0\ndata_dir: dataset\n", result, "0123abcd"
+    )
+    assert rn.result_file("c1a", [res]) == old
+    # another content, or another experiment with the same prefix, is never taken
+    (cfg / "c1a.yaml").write_text("seed: 1\ndata_dir: dataset\n")
+    assert rn.result_file("c1a", [res]) is None
+    (cfg / "c2a.yaml").write_text("seed: 0\n")
+    (res / "c2a_fakes_0123abcd.json").write_text(json.dumps({"config": {"seed": 0}}))
+    assert rn.result_file("c2a", [res]) is None
+
+
+def test_result_file_without_config_is_not_found(tmp_path, monkeypatch):
+    monkeypatch.setattr(rn, "CONFIGS", tmp_path)
+    assert rn.result_file("c1b", [tmp_path]) is None
+
+
 # ----------------------------------------------------------------------------- files
 
 
@@ -248,6 +444,8 @@ def test_main_writes_every_section(tmp_path, monkeypatch, capsys):
     _write_result(cfg, res, "c2a", _c2a())
     _write_result(cfg, res, "c2b", _c2b())
     _write_result(cfg, res, "c2a_fakes", _fakes(), test=True)
+    _write_result(cfg, res, "c1a", _c1a())
+    _write_result(cfg, res, "c1b", _c1b())
     out = tmp_path / "numbers.md"
     assert rn.main(["--results", str(res), "--out", str(out)]) == 0
     text = out.read_text()
@@ -257,6 +455,8 @@ def test_main_writes_every_section(tmp_path, monkeypatch, capsys):
         "## Every pair",
         "another session",
         "Transfer with fakes",
+        "Noise of originals that the 3x3 model misses",
+        "Flip models with a larger context",
         "## Seeds",
     ):
         assert title in text
@@ -276,6 +476,7 @@ def test_main_skips_missing_results(tmp_path, monkeypatch, capsys):
     out = tmp_path / "numbers.md"
     rn.main(["--results", str(res), "--out", str(out)])
     text = out.read_text()
-    assert text.count("NOT FOUND") == 2
+    assert text.count("NOT FOUND") == 4  # c2a, c2a_fakes, and no config for c1a, c1b
     assert "another session" in text and "## Every pair" not in text
+    assert "Flip models with a larger context" not in text
     assert "not found" in capsys.readouterr().out

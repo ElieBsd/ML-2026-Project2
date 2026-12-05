@@ -1,7 +1,16 @@
-"""Every number of the threshold-transfer results, with its 95 % interval, in one file.
+"""Every number of the report text, with its 95 % interval, in one file.
 
-No data is read: only the result files of the transfer experiments, found by the hash of
-their frozen config (like the table and figure scripts).
+No data is read: only the result files of the experiments, found by the hash of their
+frozen config (like the table and figure scripts). If only the comments of a config
+changed since its run, the result file whose stored config has the same content is used.
+- Noise of originals that the 3x3 model misses (c1a_noise): share rho of the predicted
+  flip noise that is reproducible between reads, with its bootstrap interval over
+  templates and the range of 200 draws from the 3x3 model; split of the noise into
+  template, print and capture; rho by reliability class; image effect (sd of the flip rate
+  of an image beyond the binomial noise, over the binomial sd).
+- Flip models with a larger context (c1b_context): held-out log-loss of each model, its
+  gain over the 3x3 table and the reproducible part left, with bootstrap intervals over
+  templates, on each test set.
 - Transfer of a threshold set on originals (c2a_transfer): realized P_miss of the fixed
   threshold for each (reference, target) pair, with its Clopper-Pearson interval; then,
   per change, the realized P_miss after recalibration on K target originals over all
@@ -25,13 +34,17 @@ by hand.
 
 import argparse
 import hashlib
+import itertools
 import json
+import re
 from pathlib import Path
 
 import numpy as np
+import yaml
 
 from cdpbpc.calibrate import p_miss_band
 from cdpbpc.metrics import clopper_pearson
+from cdpbpc.scores import CLASS_EDGES_8
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = ROOT / "configs"
@@ -55,19 +68,57 @@ CHANGES = {
     "scantrust_session": "Scantrust, other session",
 }
 NO_CI = "no CI (rate per template)"
+FLIP_MODELS = {
+    "constant": "constant rate",
+    "table_9bits": "3x3 table (BPC codebook)",
+    "table_13bits": "13-cell table with back-off",
+    "table_21bits": "21-cell table with back-off",
+    "table_25bits": "5x5 table with back-off",
+    "logistic_ring": "logistic regression on the ring",
+    "trees_5x5": "boosted trees, 5x5 window",
+    "trees_7x7": "boosted trees, 7x7 window",
+    "ceiling": "per-position ceiling",
+}
+FLIP_TESTS = (
+    ("indigo", "test", "Indigo HPI55 session 1, held-out templates"),
+    ("indigo", "HPI55_session0", "Indigo HPI55 session 0, models of session 1"),
+    ("indigo", "HPI55_session2", "Indigo HPI55 session 2, models of session 1"),
+    ("indigo", "HPI76_session1", "Indigo HPI76 session 1, models of HPI55"),
+    ("scantrust", "test_unique", "Scantrust, same session (unique_cdp), held-out templates"),
+    ("scantrust", "test_batch", "Scantrust, other session (batch_cdp)"),
+)
 
 
 # ----------------------------------------------------------------------------- inputs
 
 
+def config_hash(name: str) -> str | None:
+    """First 8 characters of the hash of a config file, as in the result file names."""
+    path = CONFIGS / f"{name}.yaml"
+    if not path.is_file():
+        return None
+    return hashlib.sha1(path.read_text().encode()).hexdigest()[:8]
+
+
 def result_file(name: str, dirs: list[Path], test: bool = False) -> Path | None:
-    """Result file of the frozen config of an experiment, first found in dirs, or None."""
-    text = (CONFIGS / f"{name}.yaml").read_text()
-    stem = f"{name}_{hashlib.sha1(text.encode()).hexdigest()[:8]}"
-    fname = f"{stem}_test.json" if test else f"{stem}.json"
+    """Result file of the frozen config of an experiment, first found in dirs, or None.
+
+    First by the hash of the config text. Failing that, a result file of the same
+    experiment whose stored config has the same content: only comments changed.
+    """
+    h = config_hash(name)
+    if h is None:
+        return None
+    suffix = "_test.json" if test else ".json"
     for d in dirs:
-        if (d / fname).is_file():
-            return d / fname
+        if (d / f"{name}_{h}{suffix}").is_file():
+            return d / f"{name}_{h}{suffix}"
+    config = yaml.safe_load((CONFIGS / f"{name}.yaml").read_text())
+    pattern = re.compile(rf"{re.escape(name)}_[0-9a-f]{{8}}{re.escape(suffix)}")
+    for d in dirs:
+        for f in sorted(d.glob(f"{name}_*{suffix}")):
+            if pattern.fullmatch(f.name) and json.loads(f.read_text()).get("config") == config:
+                return f
     return None
 
 
@@ -103,9 +154,163 @@ def pct_ci(x: float, ci) -> str:
     return pct(x) if ci is None else f"{pct(x)} [{pct(ci[0])}, {pct(ci[1])}]"
 
 
+def num_ci(x: float | None, ci, digits: int = 3) -> str:
+    """'0.248 [0.247, 0.250]', the value alone without an interval, '-' without a value."""
+    if x is None:
+        return "-"
+    if ci is None:
+        return f"{x:.{digits}f}"
+    return f"{x:.{digits}f} [{ci[0]:.{digits}f}, {ci[1]:.{digits}f}]"
+
+
 def md_table(header: list[str], rows: list[list[str]]) -> list[str]:
     lines = ["| " + " | ".join(header) + " |", "|" + "---|" * len(header)]
     return lines + ["| " + " | ".join(r) + " |" for r in rows]
+
+
+# ----------------------------------------------------------------------------- noise of originals
+
+
+def rho_tables(c1a: dict) -> list[str]:
+    """rho between reads of each set, its interval and the range of draws from the BPC."""
+    rows, bounds = [], []
+    for name, w in c1a["indigo"]["within"].items():
+        null = w["null_rho"]
+        rows.append(
+            [
+                f"Indigo, {name}",
+                f"{w['n_templates']} x {w['n_reads']}",
+                num_ci(w["rho"], w["rho_ci"]),
+                f"{null['q025']:.4f} to {null['q975']:.4f}",
+            ]
+        )
+        if name.startswith("prints_"):
+            bounds += [null["q025"], null["q975"]]
+    batch = c1a["scantrust"]["batch"]
+    size = f"{batch['n_templates']} x {batch['n_reads']}"
+    for key, label in (
+        ("rho", "between prints"),
+        ("rho_within_sheet", "same sheet"),
+        ("rho_between_sheets", "other sheets"),
+    ):
+        r = batch[key]
+        rows.append(
+            [
+                f"Scantrust batch_cdp, {label}",
+                size,
+                num_ci(r["value"], r["ci"]),
+                f"{r['null']['q025']:.4f} to {r['null']['q975']:.4f}",
+            ]
+        )
+    bounds += [batch["rho"]["null"]["q025"], batch["rho"]["null"]["q975"]]
+    header = ["set", "templates x reads", "rho [95 % CI]", "null: 2.5 to 97.5 % of 200 draws"]
+    return md_table(header, rows) + [
+        "",
+        (
+            "Sets of prints (Indigo prints_*, Scantrust batch_cdp between prints): "
+            f"largest absolute bound of the null range: {max(abs(b) for b in bounds):.5f}."
+        ),
+    ]
+
+
+def split_table(c1a: dict) -> list[str]:
+    """Split of the predicted flip noise into template, print and capture, in %."""
+    rows = []
+    for name, d in c1a["indigo"]["decomposition"].items():
+        rows.append(
+            [name] + [pct_ci(d[p]["value"], d[p]["ci"]) for p in ("template", "print", "capture")]
+        )
+    return md_table(["split", "template", "print", "capture"], rows)
+
+
+def class_table(c1a: dict) -> list[str]:
+    """rho between prints by reliability class of the 3x3 pattern (P_b of the codebook)."""
+    sets = {k: w for k, w in c1a["indigo"]["within"].items() if k.startswith("prints_")}
+    sets["Scantrust batch_cdp"] = c1a["scantrust"]["batch"]
+    rows = []
+    for i, (lo, hi) in enumerate(itertools.pairwise(CLASS_EDGES_8)):
+        cells = [f"{lo:.2f} to {hi:.2f}"]
+        for w in sets.values():
+            v, ci = w["rho_by_class"][i], w["rho_by_class_ci"][i]
+            cells.append(num_ci(v, ci))
+        rows.append(cells)
+    return md_table(["P_b class"] + list(sets), rows)
+
+
+def _ratio(f: dict) -> str:
+    return num_ci(f["sd_image_over_binomial"], f["sd_image_over_binomial_ci"], 1)
+
+
+def image_table(c1a: dict) -> list[str]:
+    """Image effect: sd of the flip rate of an image beyond the binomial, over the binomial."""
+    rows = []
+    files = c1a["indigo"]["files"]
+    for label, prefix in (("Indigo scans", "variability_"), ("Indigo phone captures", "mobile_")):
+        group = [f for k, f in files.items() if k.startswith(prefix)]
+        if not group:
+            continue
+        lo = min(group, key=lambda f: f["sd_image_over_binomial"])
+        hi = max(group, key=lambda f: f["sd_image_over_binomial"])
+        rows.append([label, str(len(group)), f"{_ratio(lo)} to {_ratio(hi)}"])
+    out = md_table(["files", "n files", "lowest [95 % CI] to highest [95 % CI]"], rows) + [""]
+    rows = []
+    for label, key in (
+        ("Scantrust batch_cdp", "batch"),
+        ("Scantrust unique_cdp (templates of the pool)", "unique_pool"),
+    ):
+        d = c1a["scantrust"][key]
+        r, t = d["image_sd_image_over_binomial"], d["image_sd_total_over_binomial"]
+        rows.append(
+            [
+                label,
+                num_ci(r["value"], r["ci"], 2),
+                f"{r['null']['q025']:.2f} to {r['null']['q975']:.2f}",
+                num_ci(t["value"], t["ci"], 2),
+            ]
+        )
+    header = ["set", "image / binomial [95 % CI]", "null: 2.5 to 97.5 %", "total / binomial"]
+    return out + md_table(header, rows)
+
+
+# ----------------------------------------------------------------------------- flip models
+
+
+def flip_model_tables(c1b: dict) -> list[str]:
+    """Per test set: held-out log-loss, gain over the 3x3 table, reproducible part left."""
+    out = []
+    known = {(ds, key) for ds, key, _ in FLIP_TESTS}
+    tests = list(FLIP_TESTS)
+    for ds in ("indigo", "scantrust"):
+        for key in c1b.get(ds, {}).get("tests", {}):
+            if (ds, key) not in known:
+                tests.append((ds, key, f"{ds}, {key}"))
+    for ds, key, title in tests:
+        t = c1b.get(ds, {}).get("tests", {}).get(key)
+        if t is None:
+            continue
+        out += [f"### {title} ({t['n_templates']} x {t['n_reads']})", ""]
+        models = [m for m in FLIP_MODELS if m in t]
+        models += [m for m, v in t.items() if m not in FLIP_MODELS and isinstance(v, dict)]
+        rows = []
+        for m in models:
+            r = t[m]
+            gain = r["gain_vs_3x3"]
+            rows.append(
+                [
+                    FLIP_MODELS.get(m, m),
+                    num_ci(r["logloss"], r.get("logloss_ci"), 4),
+                    pct_ci(gain, r.get("gain_vs_3x3_ci")),
+                    num_ci(r.get("rho_left"), r.get("rho_left_ci")),
+                ]
+            )
+        header = [
+            "model",
+            "log-loss (nats) [95 % CI]",
+            "gain over the 3x3 table, % [95 % CI]",
+            "reproducible part left, rho [95 % CI]",
+        ]
+        out += md_table(header, rows) + [""]
+    return out
 
 
 # ----------------------------------------------------------------------------- transfer
@@ -347,12 +552,15 @@ def build(dirs: list[Path]) -> str:
         "",
         (
             "Written by `python -m experiments.report_numbers` from the result files below; do "
-            "not edit by hand. Rates in %. Intervals: Clopper-Pearson, 95 %. Target P_miss 5 % "
+            "not edit by hand. Rates in %. Intervals 95 %: bootstrap over templates for the noise "
+            "and flip-model numbers, Clopper-Pearson for rates of images. Target P_miss 5 % "
             "unless stated."
         ),
         "",
     ]
     sources = {
+        "c1a": ("c1a_noise", None, False),
+        "c1b": ("c1b_context", None, False),
         "c2a": ("c2a_transfer", None, False),
         "c2b": ("c2b_session", None, False),
         "c2a_fakes": ("c2a_fakes", "test", True),
@@ -364,8 +572,46 @@ def build(dirs: list[Path]) -> str:
             used.append([name, "NOT FOUND, section skipped", "-"])
             continue
         res[name] = load(path, experiment, stage)
-        used.append([name, str(path.name), str(res[name].get("git", "-"))[:7]])
+        note = "" if f"_{config_hash(name)}" in path.name else " (same config, comments changed)"
+        used.append([name, path.name + note, str(res[name].get("git", "-"))[:7]])
     lines += ["## Inputs", ""] + md_table(["experiment", "file", "commit"], used) + [""]
+
+    if "c1a" in res:
+        lines += [
+            "## Noise of originals that the 3x3 model misses",
+            "",
+            (
+                "rho: share of the flip noise predicted by the 3x3 model (BPC) that is "
+                "reproducible between two reads of the same template (prints, scans or "
+                "captures). Null: 200 draws from the 3x3 model on the same templates."
+            ),
+            "",
+        ]
+        lines += rho_tables(res["c1a"]) + [""]
+        lines += ["### Split of the noise (%)", ""] + split_table(res["c1a"]) + [""]
+        lines += ["### rho between prints by reliability class", ""]
+        lines += class_table(res["c1a"]) + [""]
+        lines += [
+            "### Image effect",
+            "",
+            (
+                "Standard deviation of the flip rate of an image beyond the binomial noise, "
+                "over the binomial standard deviation, per file."
+            ),
+            "",
+        ]
+        lines += image_table(res["c1a"]) + [""]
+    if "c1b" in res:
+        lines += [
+            "## Flip models with a larger context",
+            "",
+            (
+                "Log-loss per symbol read on templates never used for fitting; gain and "
+                "reproducible part left are relative to the 3x3 table of the same test set."
+            ),
+            "",
+        ]
+        lines += flip_model_tables(res["c1b"])
 
     if "c2a" in res:
         lines += [

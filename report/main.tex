@@ -93,11 +93,12 @@ patterns are known: two prints of the same template should not flip the same sym
 more often than the codebook predicts. They do. Between two prints, a share
 $\rho = 0.248$ (95\,\% CI 0.247--0.250) of the flip noise predicted by the BPC is
 reproducible on the Indigo HPI55 printer, 0.190 on HPI76 and 0.232 on Scantrust
-(Fig.~\ref{fig:noise}a), against $|\rho| < 0.0003$ for 200 draws from the BPC on the same
-templates. With four scans of each print, the noise of HPI55 splits into 25\,\% that comes
+(Fig.~\ref{fig:noise}a), while 95\,\% of 200 draws from the BPC on the same templates stay
+within $\pm 0.0003$. With four scans of each print, the noise of HPI55 splits into 25\,\% that comes
 with the template, 31\,\% specific to one print and 45\,\% from the scan. The reproducible
-part is almost zero on reliable patterns and largest for patterns with a flip
-probability between 0.3 and 0.7. The flip rate also varies from one image to the next
+part is small on reliable patterns ($\rho = 0.04$ on HPI55 for a flip probability below
+0.01, a tenth of its peak) and largest for patterns with a flip probability between 0.3
+and 0.7. The flip rate also varies from one image to the next
 8 to 15 times more than the binomial noise on Indigo scans, but only about as much as the
 binomial noise on Scantrust (ratio 0.90, CI 0.75--1.05).
 
