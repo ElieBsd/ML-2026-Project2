@@ -174,6 +174,24 @@ def _c1a():
     }
 
 
+def _noframe():
+    return {
+        "experiment": "c1a_noframe",
+        "git": "abcdef0aaaa",
+        "config": {"seed": 0},
+        "scantrust": {
+            "batch": {
+                "image_sd_image_over_binomial": _rho(0.75949, 0.6, 0.9, 0.0, 0.23),
+                "image_sd_total_over_binomial": _rho(1.25571, 1.15, 1.35, 0.97, 1.03),
+            },
+            "unique_pool": {
+                "image_sd_image_over_binomial": _rho(0.65764, 0.61, 0.70, 0.0, 0.21),
+                "image_sd_total_over_binomial": _rho(1.19686, 1.17, 1.22, 0.976, 1.023),
+            },
+        },
+    }
+
+
 def _model(logloss, gain, rho_left=None):
     m = {
         "logloss": logloss,
@@ -360,6 +378,20 @@ def test_image_effect_ranges_over_files():
     assert "| Indigo scans | 3 | 7.9 [6.9, 8.9] to 15.4 [14.4, 16.4] |" in text
     assert "| Indigo phone captures | 2 | 6.4 [5.4, 7.4] to 13.1 [12.1, 14.1] |" in text
     assert "| Scantrust batch_cdp | 0.90 [0.75, 1.05] | 0.00 to 0.24 | 1.35 [1.25, 1.45] |" in text
+    assert "no frame" not in text
+
+
+def test_image_effect_without_the_frame_follows_each_scantrust_row():
+    lines = rn.image_table(_c1a(), _noframe())
+    i = lines.index(
+        "| Scantrust batch_cdp | 0.90 [0.75, 1.05] | 0.00 to 0.24 | 1.35 [1.25, 1.45] |"
+    )
+    assert lines[i + 1] == (
+        "| Scantrust batch_cdp, pattern only (no frame) | 0.76 [0.60, 0.90] | 0.00 to 0.23 "
+        "| 1.26 [1.15, 1.35] |"
+    )
+    assert lines[i + 3].startswith("| Scantrust unique_cdp (templates of the pool), pattern only")
+    assert "0.66 [0.61, 0.70]" in lines[i + 3]
 
 
 def test_flip_model_tables():
@@ -445,6 +477,7 @@ def test_main_writes_every_section(tmp_path, monkeypatch, capsys):
     _write_result(cfg, res, "c2b", _c2b())
     _write_result(cfg, res, "c2a_fakes", _fakes(), test=True)
     _write_result(cfg, res, "c1a", _c1a())
+    _write_result(cfg, res, "c1a_noframe", _noframe())
     _write_result(cfg, res, "c1b", _c1b())
     out = tmp_path / "numbers.md"
     assert rn.main(["--results", str(res), "--out", str(out)]) == 0
@@ -458,6 +491,7 @@ def test_main_writes_every_section(tmp_path, monkeypatch, capsys):
         "Noise of originals that the 3x3 model misses",
         "Flip models with a larger context",
         "## Seeds",
+        "pattern only (no frame)",
     ):
         assert title in text
     assert "NOT FOUND" not in text and "| MISSING |" not in text
@@ -476,7 +510,7 @@ def test_main_skips_missing_results(tmp_path, monkeypatch, capsys):
     out = tmp_path / "numbers.md"
     rn.main(["--results", str(res), "--out", str(out)])
     text = out.read_text()
-    assert text.count("NOT FOUND") == 4  # c2a, c2a_fakes, and no config for c1a, c1b
+    assert text.count("NOT FOUND") == 5  # c2a, c2a_fakes; no config for c1a, c1a_noframe, c1b
     assert "another session" in text and "## Every pair" not in text
     assert "Flip models with a larger context" not in text
     assert "not found" in capsys.readouterr().out

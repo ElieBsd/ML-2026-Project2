@@ -1,0 +1,13 @@
+# Scantrust noise statistics of originals, on the pattern only (black frame left out).
+# Originals only: no file or image of fakes is opened.
+data_dir: dataset
+seed: 0
+n_null: 200        # draws under the BPC, on the same templates (null reference)
+n_boot: 2000       # bootstrap draws on templates (95 % percentile intervals)
+
+scantrust:
+  unique_pool: [1, 3500]     # same unique originals as the noise script with the frame
+
+map_ring: 1                  # on the 48 x 48 map of the pattern: the same inner positions
+                             # as the noise script with the frame (ring 2 of its 50 x 50 map)
+map_ring_with_frame: 2       # for the point values with the frame, as the noise script

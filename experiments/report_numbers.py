@@ -7,7 +7,8 @@ changed since its run, the result file whose stored config has the same content 
   flip noise that is reproducible between reads, with its bootstrap interval over
   templates and the range of 200 draws from the 3x3 model; split of the noise into
   template, print and capture; rho by reliability class; image effect (sd of the flip rate
-  of an image beyond the binomial noise, over the binomial sd).
+  of an image beyond the binomial noise, over the binomial sd); on Scantrust also without
+  the black frame of the templates, from the pattern only (c1a_noframe).
 - Flip models with a larger context (c1b_context): held-out log-loss of each model, its
   gain over the 3x3 table and the reproducible part left, with bootstrap intervals over
   templates, on each test set.
@@ -241,8 +242,12 @@ def _ratio(f: dict) -> str:
     return num_ci(f["sd_image_over_binomial"], f["sd_image_over_binomial_ci"], 1)
 
 
-def image_table(c1a: dict) -> list[str]:
-    """Image effect: sd of the flip rate of an image beyond the binomial, over the binomial."""
+def image_table(c1a: dict, noframe: dict | None = None) -> list[str]:
+    """Image effect: sd of the flip rate of an image beyond the binomial, over the binomial.
+
+    noframe: result of c1a_noframe; its Scantrust rows (pattern only) follow each row with
+    the frame.
+    """
     rows = []
     files = c1a["indigo"]["files"]
     for label, prefix in (("Indigo scans", "variability_"), ("Indigo phone captures", "mobile_")):
@@ -258,16 +263,19 @@ def image_table(c1a: dict) -> list[str]:
         ("Scantrust batch_cdp", "batch"),
         ("Scantrust unique_cdp (templates of the pool)", "unique_pool"),
     ):
-        d = c1a["scantrust"][key]
-        r, t = d["image_sd_image_over_binomial"], d["image_sd_total_over_binomial"]
-        rows.append(
-            [
-                label,
-                num_ci(r["value"], r["ci"], 2),
-                f"{r['null']['q025']:.2f} to {r['null']['q975']:.2f}",
-                num_ci(t["value"], t["ci"], 2),
-            ]
-        )
+        readings = [(label, c1a["scantrust"][key])]
+        if noframe is not None:
+            readings.append((f"{label}, pattern only (no frame)", noframe["scantrust"][key]))
+        for name, d in readings:
+            r, t = d["image_sd_image_over_binomial"], d["image_sd_total_over_binomial"]
+            rows.append(
+                [
+                    name,
+                    num_ci(r["value"], r["ci"], 2),
+                    f"{r['null']['q025']:.2f} to {r['null']['q975']:.2f}",
+                    num_ci(t["value"], t["ci"], 2),
+                ]
+            )
     header = ["set", "image / binomial [95 % CI]", "null: 2.5 to 97.5 %", "total / binomial"]
     return out + md_table(header, rows)
 
@@ -560,6 +568,7 @@ def build(dirs: list[Path]) -> str:
     ]
     sources = {
         "c1a": ("c1a_noise", None, False),
+        "c1a_noframe": ("c1a_noframe", None, False),
         "c1b": ("c1b_context", None, False),
         "c2a": ("c2a_transfer", None, False),
         "c2b": ("c2b_session", None, False),
@@ -596,11 +605,13 @@ def build(dirs: list[Path]) -> str:
             "",
             (
                 "Standard deviation of the flip rate of an image beyond the binomial noise, "
-                "over the binomial standard deviation, per file."
+                "over the binomial standard deviation, per file. Scantrust templates have a "
+                'black frame two symbols wide: "pattern only" leaves out the 196 frame '
+                "symbols of the 2500 counted."
             ),
             "",
         ]
-        lines += image_table(res["c1a"]) + [""]
+        lines += image_table(res["c1a"], res.get("c1a_noframe")) + [""]
     if "c1b" in res:
         lines += [
             "## Flip models with a larger context",
