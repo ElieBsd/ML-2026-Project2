@@ -7,4 +7,4 @@
 *.fdb_latexmk
 *.fls
 *.synctex.gz
-main.pdf
+# report.pdf is versioned: the README links to it

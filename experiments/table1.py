@@ -32,7 +32,7 @@ brackets.
 
 Usage:
     python -m experiments.table1
-Writes report/table1.tex (a full-width table, input by report/main.tex).
+Writes report/table1.tex (a full-width table, input by report/report.tex).
 """
 
 import argparse

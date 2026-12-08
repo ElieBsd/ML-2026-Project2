@@ -2,26 +2,33 @@
 # Rerun every experiment behind a number of the report and compare each result file with
 # its copy in published_results/ (all fields but "git" and "seconds").
 #
-# Before: a clone with the full git history, the environment installed, the data
-# downloaded (scripts/download_data.py all), the compact pack built with the pcor of the
-# test fakes (scripts/make_compact.py --test-pcor) and the manifests written
-# (scripts/make_manifest.py). See "Reproduce" in README.md.
+# Without data (--without-data): copy published_results/ into results/, redraw the
+# figures, Table 1 and report/numbers.md from it, and check that they are the versioned
+# ones, byte for byte. No experiment runs, no data is read.
+#
+# With data, before: a clone with the full git history, the environment installed and the
+# data downloaded (scripts/download_data.py all). The script builds the compact Indigo pack
+# with the pcor of the test fakes and the image manifests itself. See "Reproduce" in
+# README.md.
 #
 # The test stage of each script runs once: it refuses to start if its _test.json already
 # exists in results/. Start from an empty results/ folder.
 #
 # Usage:
-#     bash scripts/reproduce.sh              # about 1 h, without the CNN
-#     bash scripts/reproduce.sh --with-cnn   # adds the CNN oracle (test stage, about 3 h more)
+#     bash scripts/reproduce.sh              # about 1 h on an Apple M2 laptop, without the CNN
+#     bash scripts/reproduce.sh --with-cnn   # adds the CNN oracle (test stage, about 10 h more)
+#     bash scripts/reproduce.sh --without-data   # figures and tables only, a few seconds
 # Stops at the first error. Then redraws the figures, Table 1 and report/numbers.md.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 WITH_CNN=0
+WITHOUT_DATA=0
 for arg in "$@"; do
     case "$arg" in
         --with-cnn) WITH_CNN=1 ;;
+        --without-data) WITHOUT_DATA=1 ;;
         *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
 done
@@ -35,11 +42,67 @@ result_of() {
     echo "$1_${hash}$2.json"
 }
 
+draw() {  # draw <folder of result files read by report_numbers>
+    echo "== figures, Table 1, report/numbers.md"
+    # a fixed creation date makes the PDF files the same byte for byte from run to run
+    export SOURCE_DATE_EPOCH=0
+    $PY -m experiments.fig1
+    $PY -m experiments.noise_sources --figure "results/$(result_of noise_sources "")"
+    $PY -m experiments.flip_models --figure "results/$(result_of flip_models "")"
+    $PY -m experiments.fig2
+    $PY -m experiments.fig3
+    $PY -m experiments.table1
+    $PY -m experiments.report_numbers --results "$1"
+}
+
+if [ "$WITHOUT_DATA" = 1 ]; then
+    if [ "$WITH_CNN" = 1 ]; then
+        echo "--with-cnn and --without-data do not go together" >&2; exit 2
+    fi
+    mkdir -p results
+    for f in published_results/*.json; do
+        target="results/$(basename "$f")"
+        if [ -e "$target" ] && ! cmp -s "$f" "$target"; then
+            echo "$target exists and differs from $f: move it away first" >&2; exit 1
+        fi
+        cp "$f" "$target"
+    done
+    draw published_results
+    if git rev-parse --git-dir > /dev/null 2>&1; then
+        if git diff --quiet -- report/figures report/table1.tex report/numbers.md; then
+            echo "the figures, report/table1.tex and report/numbers.md are the versioned ones"
+        else
+            echo "some outputs differ from the versioned ones:" >&2
+            git diff --stat -- report/figures report/table1.tex report/numbers.md >&2
+            exit 1
+        fi
+    fi
+    exit 0
+fi
+
 run() {  # run <config> [--stage test]
     local name=$1; shift
     echo "== $name $*"
     $PY -m "experiments.$name" --config "configs/$name.yaml" "$@"
 }
+
+# 0. Compact Indigo pack, with the pcor of the test fakes, and image manifests.
+echo "== compact Indigo pack and manifests"
+$PY scripts/make_compact.py --test-pcor  # files already built are kept
+# a file of fakes built earlier without --test-pcor would keep pcor at NaN: refuse it
+$PY - <<'PYEOF'
+import glob
+import sys
+
+import numpy as np
+
+bad = [p for p in sorted(glob.glob("dataset/indigo_compact/*fake*.npz"))
+       if np.isnan(np.load(p)["pcor"]).any()]
+if bad:
+    sys.exit(f"{len(bad)} files of fakes have no pcor for the test templates; rebuild them: "
+             'python scripts/make_compact.py --test-pcor --overwrite --only "*fake*"')
+PYEOF
+$PY scripts/make_manifest.py
 
 # 1. Originals only (no stage cut).
 ORIGINALS=(noise_sources noise_sources_no_frame flip_models threshold_transfer session_change)
@@ -83,13 +146,7 @@ done
 check "$(result_of announced_tests "")" "sources.*.file" "sources.*.git"
 
 # 5. Figures, Table 1 and the numbers of the report, from the new result files.
-$PY -m experiments.fig1
-$PY -m experiments.noise_sources --figure "results/$(result_of noise_sources "")"
-$PY -m experiments.flip_models --figure "results/$(result_of flip_models "")"
-$PY -m experiments.fig2
-$PY -m experiments.fig3
-$PY -m experiments.table1
-$PY -m experiments.report_numbers
+draw results
 
 if [ "$failed" = 1 ]; then
     echo "some result files differ from their published copy (see above)"

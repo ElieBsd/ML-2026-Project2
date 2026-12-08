@@ -1,9 +1,27 @@
+**English** | [Français](README.fr.md)
+
 # CS-433 Project 2 - Copy Detection Pattern authentication (ML4Science, SIP lab UNIGE)
 
 EPFL CS-433 Machine Learning, Fall 2026 - Project 2 (ML4Science).
 
 - **Team:** Elie Bussod, Gabin Prunet, Antoine Mandly
 - **Host lab:** Stochastic Information Processing (SIP) group, Université de Genève - Prof. Slava Voloshynovskiy, mentor Vitaliy Kinakh
+- **Report:** [`report/report.pdf`](report/report.pdf)
+
+## Contents
+- [Topic](#topic)
+- [Report](#report)
+- [Setup](#setup)
+- [Data](#data)
+  - [Scantrust CDP dataset](#scantrust-cdp-dataset)
+  - [SIP Indigo datasets](#sip-indigo-datasets)
+  - [Compact Indigo pack](#compact-indigo-pack)
+  - [Image manifests](#image-manifests)
+- [Repository layout](#repository-layout)
+- [Experiments](#experiments)
+- [Library](#library)
+- [Reproduce](#reproduce)
+- [References](#references)
 
 ## Topic
 Copy detection patterns (CDP) are small printed random binary codes used against counterfeiting: printing and scanning blur them in a way that a copy cannot reproduce exactly. To check a product, the code is captured, binarized and compared to its secret template. A symbol read with the wrong colour is called a flip.
@@ -27,9 +45,17 @@ Rules we follow:
 - every false acceptance rate is reported with the realized miss rate and a 95 % confidence interval;
 - fakes of the test subsets are opened once, after the methods are frozen.
 
-## Setup
-Python 3.11.
+## Report
+The report is [`report/report.pdf`](report/report.pdf) (IEEE format), written in [`report/report.tex`](report/report.tex). Its figures (`report/figures/`), Table 1 (`report/table1.tex`) and every number it quotes (`report/numbers.md`) are generated from the result files by the scripts of `experiments/` (see [Reproduce](#reproduce)). To build the PDF:
 ```bash
+cd report && latexmk -pdf report.tex
+```
+
+## Setup
+Python 3.11. Clone with the full history (not a ZIP, not `--depth 1`: the test-stage scripts check that the `freeze_commit` of their config is a commit of the repository), then install:
+```bash
+git clone https://github.com/ElieBsd/ML-2026-Project2
+cd ML-2026-Project2
 uv venv --python 3.11 .venv      # or: python3.11 -m venv .venv
 source .venv/bin/activate
 uv pip install -e ".[dev]"  # or: pip install -e ".[dev]"
@@ -107,7 +133,7 @@ references/         project description and thesis
 Names follow one rule: the config `configs/<name>.yaml`, the script `experiments/<name>.py`, the result file `results/<name>_<hash>.json` and the field `"experiment"` inside it share the same name. The hash is the first 8 characters of the SHA-1 of the config text, so a result file always says which config wrote it. A result on test fakes ends in `_test.json`.
 
 ## Experiments
-Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scanner (about 14.5 GB); **all** = with the Indigo variability data too (about 44 GB). Time: the `seconds` field of the published file (one laptop).
+Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scanner (about 14.5 GB); **all** = with the Indigo variability data too (about 44 GB). Time: the `seconds` field of the published file, on a MacBook with an Apple M2 chip (8 cores, 8 GB of memory), CPU only.
 
 | Script and config | In the report | Question | Published file | Data | Time |
 |---|---|---|---|---|---|
@@ -121,7 +147,7 @@ Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scan
 | `fake_free_detection` | Which test against which attacker, Table 1 | How do the scores of the thesis do at fixed operating points, with a threshold set on originals only? | `fake_free_detection_9cf8e64f_test.json` | S+M+Sc | < 1 min |
 | `two_pass_prediction` | idem, Fig. 3 | Can the error profile of a fake be predicted without any fake, as a template estimated by the attacker and printed a second time? | `two_pass_prediction_da8d244e_test.json` | S+M+Sc | < 1 min |
 | `supervised_oracle` | idem, Table 1 (oracle) | How well does a classifier trained on real fakes do (logistic regression, reference only)? | `supervised_oracle_22649601_test.json` | S+M+Sc | < 1 min |
-| `cnn_oracle` | idem, Table 1 (oracle) | Does a small CNN trained on real fakes do better (reference only)? | `cnn_oracle_eb06c1da_test.json` | S+M+Sc | 3 h 9 min |
+| `cnn_oracle` | idem, Table 1 (oracle) | Does a small CNN trained on real fakes do better (reference only)? | `cnn_oracle_eb06c1da_test.json` | S+M+Sc | about 10 h |
 | `averaging_likelihood_ratio` | Table 1 (likelihood ratio, averaging attacker) | Does a likelihood-ratio test built without fakes catch the attacker who averages 50 prints? | `averaging_likelihood_ratio_3f59ea51_test.json` | S | 1 min |
 | `best_of_three` | Table 1 (best of three captures) | Does keeping the best of three phone captures lower the false acceptances? | `best_of_three_9ab82b5b_test.json` | S+M+Sc | < 1 min |
 | `context_mask` | Table 1 (mask, 5x5 context) | Does a reliability mask from a 5x5 context beat the 3x3 mask on the same positions? | `context_mask_1224833c_test.json` | S+M+Sc | 2 min |
@@ -150,35 +176,39 @@ Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scan
 | `cdpbpc.baselines.cnn` | Small convolutional network trained on real fakes (oracle reference only) |
 
 ## Reproduce
+Both ways start from the clone with its environment installed (see [Setup](#setup)), commands run from the root of the repository.
+
 **Without data: figures, Table 1 and the numbers of the report.** The published result files are enough:
 ```bash
-mkdir -p results && cp published_results/*.json results/
-python -m experiments.fig1
-python -m experiments.noise_sources --figure results/noise_sources_46af6de4.json   # Fig. 1a in a file of its own
-python -m experiments.flip_models --figure results/flip_models_5d790c8a.json       # Fig. 1b in a file of its own
-python -m experiments.fig2
-python -m experiments.fig3
-python -m experiments.table1
-python -m experiments.report_numbers --results published_results
+bash scripts/reproduce.sh --without-data
 ```
-`report/table1.tex` and `report/numbers.md` come out identical; the PDF figures differ from the versioned ones only by their creation date.
+It copies `published_results/*.json` into `results/` (it stops if a file of the same name there is different), redraws the three figures (and the two panels of Fig. 1 as files of their own), `report/table1.tex` and `report/numbers.md`, and checks with git that they are the versioned files, byte for byte. A few seconds. The figures are written with a fixed creation date (`SOURCE_DATE_EPOCH=0`) so that the same input gives the same PDF.
 
-**With data: every result file.**
-1. Clone with the full history: `git clone https://github.com/ElieBsd/ML-2026-Project2` (not a ZIP, not `--depth 1`: the test-stage scripts check that the `freeze_commit` of their config is a commit of the repository).
-2. Install (see Setup).
-3. Download the data: `python scripts/download_data.py all` (about 44 GB).
-4. Build the compact pack, with the `pcor` of the test fakes: `python scripts/make_compact.py --test-pcor`; then the manifests: `python scripts/make_manifest.py`.
-5. Run every experiment and compare: `bash scripts/reproduce.sh` (about 1 h without the CNN, plus the compact pack). It runs, in order, the experiments on originals (`noise_sources`, `noise_sources_no_frame`, `flip_models`, `threshold_transfer`, `session_change`), the test stage (`fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes`, each with `--stage test`), then `announced_tests`, which reads their results. It stops at the first error, compares each result file with its copy in `published_results/` (`scripts/compare_results.py`), then redraws the figures, Table 1 and `report/numbers.md`.
+**With data: every result file.** First download the data (about 44 GB, see [Data](#data)):
+```bash
+python scripts/download_data.py all
+```
+Then run everything:
+```bash
+bash scripts/reproduce.sh               # about 1 h on an Apple M2 laptop
+bash scripts/reproduce.sh --with-cnn    # with the CNN oracle, about 10 h more
+```
+What the script does, in order, stopping at the first error:
+1. builds the compact Indigo pack with the `pcor` of the test fakes (`scripts/make_compact.py --test-pcor`, a few minutes; files already built are kept, and a file of fakes built without the test `pcor` stops the script) and the image manifests (`scripts/make_manifest.py`);
+2. runs the experiments on originals: `noise_sources`, `noise_sources_no_frame`, `flip_models`, `threshold_transfer`, `session_change`;
+3. runs the test stage, each with `--stage test`: `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes` (and `cnn_oracle` with `--with-cnn`);
+4. runs `announced_tests`, which reads the test results;
+5. compares each result file with its copy in `published_results/` (`scripts/compare_results.py`);
+6. redraws the figures, Table 1 and `report/numbers.md` from the new result files.
 
 What to expect: every result file is the same as its published copy, except the fields `git` (commit of the run) and `seconds` (its duration), which only trace the run. A few published files record the file names of the run they read (`sources` of `announced_tests`, the logistic reference of `cnn_oracle`): the script leaves those out of the comparison.
 
 Notes:
 - The test stage was run once, after the methods were frozen (`freeze_commit` in each config): on 2026-11-25, and on 2026-12-05 for the CNN, at the commit given in the `git` field of each `_test.json`. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
-- The CNN is not in the quick path: its development stage trained networks for about 21 h, and its test stage takes about 3 h. `bash scripts/reproduce.sh --with-cnn` adds the test stage (it needs `torch`). Before it reloads a saved network, `cnn_oracle` checks the hash of its own code and of `cdpbpc.baselines.cnn`; networks saved before the scripts were renamed are refused, so a rerun trains them again. The published CNN result was reproduced identically on 2026-12-05, before the rename.
+- The CNN is not in the quick path. Its test stage trains 48 networks from scratch (the chosen variant, 3 seeds, every training set), about 10 h on the CPU of an Apple M2 laptop (4 threads); the `seconds` field of its published file counts only the last session of a run that was paused and resumed (`--until HH:MM`, see `experiments/cnn_oracle.py`). Its development stage, which chose the variant written in `configs/cnn_oracle.yaml`, trained networks for about 21 h and is not needed to reproduce the test. Before it reloads a saved network, `cnn_oracle` checks the hash of its own code and of `cdpbpc.baselines.cnn`. On 2026-12-05, before the rename, the published CNN result was reproduced identically in a clean clone, with one of the 48 networks retrained and the others reloaded.
 - Seeds are fixed in each config and derived from names of conditions, never from file names: renaming a script does not change any number.
 
 ## References
 - `references/project2_description.pdf` - official CS-433 Project 2 description (Fall 2026).
 - `references/Tutt_2025_PhD_thesis_CDP.pdf` - J. Tutt, *Un modèle mathématique d'impression et d'imagerie pour l'authentification des codes de détection de copie*, PhD thesis, Université de Genève, 2025. doi:[10.13097/archive-ouverte/unige:192628](https://doi.org/10.13097/archive-ouverte/unige:192628). Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); redistributed unmodified.
 - R. Chaban et al., "Printing variability of copy detection patterns", IEEE WIFS 2022 - describes the Indigo variability dataset.
-- SIP group code: https://github.com/sip-group/snf-it-dis-code (read as a specification only; no code is copied).
