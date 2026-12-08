@@ -81,7 +81,7 @@ The experiments only use binarized images, so the Indigo zips are turned once in
 python scripts/make_compact.py              # reads dataset/sip_yareta/, writes dataset/indigo_compact/
 ```
 
-One `.npz` file per print run and scan run, per phone and capture run, and per set of templates. Each holds the binarized 228x228 images (Otsu per image, then a 3x3 majority vote for scans), the `pcor` score, the mean grey level and the Otsu threshold. Until the methods freeze, `pcor` is left as NaN for the fakes of the test templates; after it, `python scripts/make_compact.py --test-pcor --overwrite --only "*fake*"` fills it in. `cdpbpc.io.load_compact` reads a file; with `stage="dev"` it only returns the fakes of the development templates (1 to 288). The pack falls under the same license as the data: it is not versioned and not redistributed.
+One `.npz` file per print run and scan run, per phone and capture run, and per set of templates. Each holds the binarized 228x228 images (Otsu per image, then a 3x3 majority vote for scans), the `pcor` score, the mean grey level and the Otsu threshold. By default `pcor` is left as NaN for the fakes of the test templates, so that no score is computed on them before the methods are frozen; `--test-pcor` fills it in (`python scripts/make_compact.py --test-pcor --overwrite --only "*fake*"` on a pack already built). The methods were frozen on 2026-11-25: use it to reproduce the test stage. `cdpbpc.io.load_compact` reads a file; with `stage="dev"` it only returns the fakes of the development templates (1 to 288). The pack falls under the same license as the data: it is not versioned and not redistributed.
 
 ### Image manifests
 ```bash
@@ -92,16 +92,90 @@ One row per image: template, original or fake, attack, session, print run, scan 
 
 ## Repository layout
 ```
-configs/       one YAML config per experiment
-scripts/       data download, compact data pack, data manifests
-dataset/       Scantrust and SIP data (not versioned)
-src/cdpbpc/    library: binarization, 3x3 patterns, codebook, context models, scores, calibration, metrics, splits
-experiments/   one script per experiment, writes results/ and figures
-tests/         pytest
-notebooks/     exploration only, no reported number comes from here
-report/        LaTeX report and generated figures
-references/    project description and thesis
+configs/            one YAML config per experiment, named like its script
+experiments/        one script per experiment, writes results/ and figures; scripts that draw figures and tables
+src/cdpbpc/         library (see "Library" below)
+scripts/            data download, compact data pack, data manifests, reproduction
+tests/              pytest
+published_results/  the result files behind every number, figure and table of the report
+results/            output of the runs (not versioned)
+dataset/            Scantrust and SIP data (not versioned)
+report/             LaTeX report, generated figures, Table 1 and report/numbers.md
+references/         project description and thesis
 ```
+
+Names follow one rule: the config `configs/<name>.yaml`, the script `experiments/<name>.py`, the result file `results/<name>_<hash>.json` and the field `"experiment"` inside it share the same name. The hash is the first 8 characters of the SHA-1 of the config text, so a result file always says which config wrote it. A result on test fakes ends in `_test.json`.
+
+## Experiments
+Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scanner (about 14.5 GB); **all** = with the Indigo variability data too (about 44 GB). Time: the `seconds` field of the published file (one laptop).
+
+| Script and config | In the report | Question | Published file | Data | Time |
+|---|---|---|---|---|---|
+| `sanity_checks` | Data | Do the facts we rely on hold on the data (template identity, duplicates, flip rates, page structure)? | - | all | - |
+| `noise_sources` | What the 3x3 model misses, Fig. 1a | How much of the flip noise is reproducible from print to print, and where does it come from? | `noise_sources_46af6de4.json` | all | 36 min |
+| `noise_sources_no_frame` | idem, one value | Does the image effect on Scantrust come from the black frame of the templates? | `noise_sources_no_frame_c700a9ec.json` | S | 4 min |
+| `flip_models` | idem, Fig. 1b | Does a larger context (5x5 table, logistic regression, boosted trees) predict flips better than the 3x3 table on held-out templates? | `flip_models_5d790c8a.json` | all | 21 min |
+| `threshold_transfer` | A threshold holds for one print run only, Fig. 2 | Does a threshold set on originals still hold when the scan, print run, session, printer or phone changes, and how many originals redo it? | `threshold_transfer_0e700071.json` | all | 1 min |
+| `threshold_transfer_fakes` | idem | Same transfers, with the fakes, in the only session that has them. | `threshold_transfer_fakes_6d73497b_test.json` | all | < 1 min |
+| `session_change` | idem | Are originals of another session taken for fakes? | `session_change_b31c53db.json` | all | < 1 min |
+| `fake_free_detection` | Which test against which attacker, Table 1 | How do the scores of the thesis do at fixed operating points, with a threshold set on originals only? | `fake_free_detection_9cf8e64f_test.json` | S+M+Sc | < 1 min |
+| `two_pass_prediction` | idem, Fig. 3 | Can the error profile of a fake be predicted without any fake, as a template estimated by the attacker and printed a second time? | `two_pass_prediction_da8d244e_test.json` | S+M+Sc | < 1 min |
+| `supervised_oracle` | idem, Table 1 (oracle) | How well does a classifier trained on real fakes do (logistic regression, reference only)? | `supervised_oracle_22649601_test.json` | S+M+Sc | < 1 min |
+| `cnn_oracle` | idem, Table 1 (oracle) | Does a small CNN trained on real fakes do better (reference only)? | `cnn_oracle_eb06c1da_test.json` | S+M+Sc | 3 h 9 min |
+| `averaging_likelihood_ratio` | Table 1 (likelihood ratio, averaging attacker) | Does a likelihood-ratio test built without fakes catch the attacker who averages 50 prints? | `averaging_likelihood_ratio_3f59ea51_test.json` | S | 1 min |
+| `best_of_three` | Table 1 (best of three captures) | Does keeping the best of three phone captures lower the false acceptances? | `best_of_three_9ab82b5b_test.json` | S+M+Sc | < 1 min |
+| `context_mask` | Table 1 (mask, 5x5 context) | Does a reliability mask from a 5x5 context beat the 3x3 mask on the same positions? | `context_mask_1224833c_test.json` | S+M+Sc | 2 min |
+| `announced_tests` | Which test against which attacker (paired tests) | The six paired tests and three predictions written down before the test stage. | `announced_tests_7296d483.json` | none | seconds |
+| `mu_ablation` | - | How much do the results of the masked Hamming distance move with its threshold mu (development data only, nothing chosen from it)? | - | S+M+Sc | - |
+| `fig1`, `fig2`, `fig3`, `table1`, `report_numbers` | Figures 1-3, Table 1, `report/numbers.md` | Draw the figures and tables from the result files. | - | none | seconds |
+
+## Library
+| Module | Content |
+|---|---|
+| `cdpbpc.binarize` | Binarization of a captured image into an estimated binary template |
+| `cdpbpc.patterns` | Vectorized 3x3 pattern index |
+| `cdpbpc.codebook` | Codebook P_b(omega) of the BPC model: flip probability of each of the 512 patterns |
+| `cdpbpc.counts` | Per-image counts of errors and occurrences of each pattern, the input of every codebook-based score |
+| `cdpbpc.context` | Flip-probability models with a context larger than 3x3 |
+| `cdpbpc.scores` | Authentication scores, oriented so that large = suspect |
+| `cdpbpc.calibrate` | Thresholds set on originals only (conformal, recalibration) |
+| `cdpbpc.metrics` | Error rates, confidence intervals and paired tests |
+| `cdpbpc.splits` | Blocks of templates |
+| `cdpbpc.diagnostics` | Diagnostics of the BPC model on originals |
+| `cdpbpc.simulate` | Draws under the BPC model on given templates (null reference of the diagnostics) |
+| `cdpbpc.two_pass` | Flip profile of a fake predicted without any fake |
+| `cdpbpc.io` | Reading the SIP Indigo images, the compact pack and the image manifests |
+| `cdpbpc.plotting` | Common colours and style of the report figures |
+| `cdpbpc.baselines.supervised` | Supervised detectors trained on real fakes (oracle references only) |
+| `cdpbpc.baselines.cnn` | Small convolutional network trained on real fakes (oracle reference only) |
+
+## Reproduce
+**Without data: figures, Table 1 and the numbers of the report.** The published result files are enough:
+```bash
+mkdir -p results && cp published_results/*.json results/
+python -m experiments.fig1
+python -m experiments.noise_sources --figure results/noise_sources_46af6de4.json   # Fig. 1a in a file of its own
+python -m experiments.flip_models --figure results/flip_models_5d790c8a.json       # Fig. 1b in a file of its own
+python -m experiments.fig2
+python -m experiments.fig3
+python -m experiments.table1
+python -m experiments.report_numbers --results published_results
+```
+`report/table1.tex` and `report/numbers.md` come out identical; the PDF figures differ from the versioned ones only by their creation date.
+
+**With data: every result file.**
+1. Clone with the full history: `git clone https://github.com/ElieBsd/ML-2026-Project2` (not a ZIP, not `--depth 1`: the test-stage scripts check that the `freeze_commit` of their config is a commit of the repository).
+2. Install (see Setup).
+3. Download the data: `python scripts/download_data.py all` (about 44 GB).
+4. Build the compact pack, with the `pcor` of the test fakes: `python scripts/make_compact.py --test-pcor`; then the manifests: `python scripts/make_manifest.py`.
+5. Run every experiment and compare: `bash scripts/reproduce.sh` (about 1 h without the CNN, plus the compact pack). It runs, in order, the experiments on originals (`noise_sources`, `noise_sources_no_frame`, `flip_models`, `threshold_transfer`, `session_change`), the test stage (`fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes`, each with `--stage test`), then `announced_tests`, which reads their results. It stops at the first error, compares each result file with its copy in `published_results/` (`scripts/compare_results.py`), then redraws the figures, Table 1 and `report/numbers.md`.
+
+What to expect: every result file is the same as its published copy, except the fields `git` (commit of the run) and `seconds` (its duration), which only trace the run. A few published files record the file names of the run they read (`sources` of `announced_tests`, the logistic reference of `cnn_oracle`): the script leaves those out of the comparison.
+
+Notes:
+- The test stage was run once, after the methods were frozen (`freeze_commit` in each config): on 2026-11-25, and on 2026-12-05 for the CNN, at the commit given in the `git` field of each `_test.json`. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
+- The CNN is not in the quick path: its development stage trained networks for about 21 h, and its test stage takes about 3 h. `bash scripts/reproduce.sh --with-cnn` adds the test stage (it needs `torch`). Before it reloads a saved network, `cnn_oracle` checks the hash of its own code and of `cdpbpc.baselines.cnn`; networks saved before the scripts were renamed are refused, so a rerun trains them again. The published CNN result was reproduced identically on 2026-12-05, before the rename.
+- Seeds are fixed in each config and derived from names of conditions, never from file names: renaming a script does not change any number.
 
 ## References
 - `references/project2_description.pdf` - official CS-433 Project 2 description (Fall 2026).

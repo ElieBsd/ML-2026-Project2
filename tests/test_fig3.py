@@ -32,7 +32,7 @@ def _block(shift=0.0):
 def _c3b(stage="test"):
     batch = {a: _block(0.02) for a in ("otsu", "otsu+unsharp", "deep+unsharp")}
     return {
-        "experiment": "c3b_two_pass",
+        "experiment": "two_pass_prediction",
         "stage": stage,
         "git": "abc",
         "indigo": {"mobile": {"iPhone12Pro": _block()}},
@@ -58,35 +58,35 @@ def test_first_unreliable_class_starts_at_one_half():
 
 
 def test_the_two_averaging_attacks_share_one_prediction():
-    c3b = _c3b()
-    c3b["scantrust"]["batch"]["deep+unsharp"]["by_class"][2]["gap_pred"] = 0.5
+    two_pass = _c3b()
+    two_pass["scantrust"]["batch"]["deep+unsharp"]["by_class"][2]["gap_pred"] = 0.5
     with pytest.raises(SystemExit, match="same prediction"):
-        fig3.batch_prediction(c3b)
+        fig3.batch_prediction(two_pass)
 
 
 def test_main_draws_the_figure_from_the_test_result(tmp_path, monkeypatch):
     monkeypatch.setattr(fig3, "ROOT", tmp_path)
-    path = tmp_path / "c3b.json"
+    path = tmp_path / "two_pass.json"
     path.write_text(json.dumps(_c3b()))
-    assert fig3.main(["--c3b", str(path)]) == 0
+    assert fig3.main(["--two-pass", str(path)]) == 0
     assert (tmp_path / "report" / "figures" / "fig3.pdf").stat().st_size > 0
 
 
 def test_a_development_result_is_refused(tmp_path):
-    path = tmp_path / "c3b.json"
+    path = tmp_path / "two_pass.json"
     path.write_text(json.dumps(_c3b(stage="dev")))
     with pytest.raises(SystemExit, match="not a test-stage result"):
         fig3.load(path)
 
 
 def test_a_result_of_another_experiment_is_refused(tmp_path):
-    path = tmp_path / "c3b.json"
-    path.write_text(json.dumps({**_c3b(), "experiment": "c3a_detection"}))
-    with pytest.raises(SystemExit, match="not a result of c3b_two_pass"):
+    path = tmp_path / "two_pass.json"
+    path.write_text(json.dumps({**_c3b(), "experiment": "fake_free_detection"}))
+    with pytest.raises(SystemExit, match="not a result of two_pass_prediction"):
         fig3.load(path)
 
 
 def test_default_input_follows_the_frozen_config():
-    path = fig3.result_path("c3b")
+    path = fig3.result_path("two_pass_prediction")
     assert path.parent == fig3.ROOT / "results"
-    assert path.name.startswith("c3b_") and path.name.endswith("_test.json")
+    assert path.name.startswith("two_pass_prediction_") and path.name.endswith("_test.json")

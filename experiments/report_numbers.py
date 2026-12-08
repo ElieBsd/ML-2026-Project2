@@ -3,22 +3,22 @@
 No data is read: only the result files of the experiments, found by the hash of their
 frozen config (like the table and figure scripts). If only the comments of a config
 changed since its run, the result file whose stored config has the same content is used.
-- Noise of originals that the 3x3 model misses (c1a_noise): share rho of the predicted
+- Noise of originals that the 3x3 model misses (noise_sources): share rho of the predicted
   flip noise that is reproducible between reads, with its bootstrap interval over
   templates and the range of 200 draws from the 3x3 model; split of the noise into
   template, print and capture; rho by reliability class; image effect (sd of the flip rate
   of an image beyond the binomial noise, over the binomial sd); on Scantrust also without
-  the black frame of the templates, from the pattern only (c1a_noframe).
-- Flip models with a larger context (c1b_context): held-out log-loss of each model, its
+  the black frame of the templates, from the pattern only (noise_sources_no_frame).
+- Flip models with a larger context (flip_models): held-out log-loss of each model, its
   gain over the 3x3 table and the reproducible part left, with bootstrap intervals over
   templates, on each test set.
-- Transfer of a threshold set on originals (c2a_transfer): realized P_miss of the fixed
+- Transfer of a threshold set on originals (threshold_transfer): realized P_miss of the fixed
   threshold for each (reference, target) pair, with its Clopper-Pearson interval; then,
   per change, the realized P_miss after recalibration on K target originals over all
   draws of all pairs (mean, 10 % and 90 % quantiles, share inside the Beta band).
-- Originals of another session judged by a detector of session 0 (c2b_session): share
+- Originals of another session judged by a detector of session 0 (session_change): share
   of target originals rejected, with its Clopper-Pearson interval.
-- Transfer with fakes (c2a_fakes, test stage): P_miss and P_fa of the fixed threshold
+- Transfer with fakes (threshold_transfer_fakes, test stage): P_miss and P_fa of the fixed threshold
   with their intervals, AUC, and the recalibrated rates.
 - Seeds: experiment, stage, commit and seed of every result file found.
 
@@ -172,10 +172,10 @@ def md_table(header: list[str], rows: list[list[str]]) -> list[str]:
 # ----------------------------------------------------------------------------- noise of originals
 
 
-def rho_tables(c1a: dict) -> list[str]:
+def rho_tables(noise_sources: dict) -> list[str]:
     """rho between reads of each set, its interval and the range of draws from the BPC."""
     rows, bounds = [], []
-    for name, w in c1a["indigo"]["within"].items():
+    for name, w in noise_sources["indigo"]["within"].items():
         null = w["null_rho"]
         rows.append(
             [
@@ -187,7 +187,7 @@ def rho_tables(c1a: dict) -> list[str]:
         )
         if name.startswith("prints_"):
             bounds += [null["q025"], null["q975"]]
-    batch = c1a["scantrust"]["batch"]
+    batch = noise_sources["scantrust"]["batch"]
     size = f"{batch['n_templates']} x {batch['n_reads']}"
     for key, label in (
         ("rho", "between prints"),
@@ -214,20 +214,20 @@ def rho_tables(c1a: dict) -> list[str]:
     ]
 
 
-def split_table(c1a: dict) -> list[str]:
+def split_table(noise_sources: dict) -> list[str]:
     """Split of the predicted flip noise into template, print and capture, in %."""
     rows = []
-    for name, d in c1a["indigo"]["decomposition"].items():
+    for name, d in noise_sources["indigo"]["decomposition"].items():
         rows.append(
             [name] + [pct_ci(d[p]["value"], d[p]["ci"]) for p in ("template", "print", "capture")]
         )
     return md_table(["split", "template", "print", "capture"], rows)
 
 
-def class_table(c1a: dict) -> list[str]:
+def class_table(noise_sources: dict) -> list[str]:
     """rho between prints by reliability class of the 3x3 pattern (P_b of the codebook)."""
-    sets = {k: w for k, w in c1a["indigo"]["within"].items() if k.startswith("prints_")}
-    sets["Scantrust batch_cdp"] = c1a["scantrust"]["batch"]
+    sets = {k: w for k, w in noise_sources["indigo"]["within"].items() if k.startswith("prints_")}
+    sets["Scantrust batch_cdp"] = noise_sources["scantrust"]["batch"]
     rows = []
     for i, (lo, hi) in enumerate(itertools.pairwise(CLASS_EDGES_8)):
         cells = [f"{lo:.2f} to {hi:.2f}"]
@@ -242,14 +242,14 @@ def _ratio(f: dict) -> str:
     return num_ci(f["sd_image_over_binomial"], f["sd_image_over_binomial_ci"], 1)
 
 
-def image_table(c1a: dict, noframe: dict | None = None) -> list[str]:
+def image_table(noise_sources: dict, noframe: dict | None = None) -> list[str]:
     """Image effect: sd of the flip rate of an image beyond the binomial, over the binomial.
 
-    noframe: result of c1a_noframe; its Scantrust rows (pattern only) follow each row with
-    the frame.
+    noframe: result of noise_sources_no_frame; its Scantrust rows (pattern only) follow each
+    row with the frame.
     """
     rows = []
-    files = c1a["indigo"]["files"]
+    files = noise_sources["indigo"]["files"]
     for label, prefix in (("Indigo scans", "variability_"), ("Indigo phone captures", "mobile_")):
         group = [f for k, f in files.items() if k.startswith(prefix)]
         if not group:
@@ -263,7 +263,7 @@ def image_table(c1a: dict, noframe: dict | None = None) -> list[str]:
         ("Scantrust batch_cdp", "batch"),
         ("Scantrust unique_cdp (templates of the pool)", "unique_pool"),
     ):
-        readings = [(label, c1a["scantrust"][key])]
+        readings = [(label, noise_sources["scantrust"][key])]
         if noframe is not None:
             readings.append((f"{label}, pattern only (no frame)", noframe["scantrust"][key]))
         for name, d in readings:
@@ -283,17 +283,17 @@ def image_table(c1a: dict, noframe: dict | None = None) -> list[str]:
 # ----------------------------------------------------------------------------- flip models
 
 
-def flip_model_tables(c1b: dict) -> list[str]:
+def flip_model_tables(flip_models: dict) -> list[str]:
     """Per test set: held-out log-loss, gain over the 3x3 table, reproducible part left."""
     out = []
     known = {(ds, key) for ds, key, _ in FLIP_TESTS}
     tests = list(FLIP_TESTS)
     for ds in ("indigo", "scantrust"):
-        for key in c1b.get(ds, {}).get("tests", {}):
+        for key in flip_models.get(ds, {}).get("tests", {}):
             if (ds, key) not in known:
                 tests.append((ds, key, f"{ds}, {key}"))
     for ds, key, title in tests:
-        t = c1b.get(ds, {}).get("tests", {}).get(key)
+        t = flip_models.get(ds, {}).get("tests", {}).get(key)
         if t is None:
             continue
         out += [f"### {title} ({t['n_templates']} x {t['n_reads']})", ""]
@@ -333,15 +333,15 @@ def pair_row(pair: dict, score: str, alpha: str = ALPHA) -> dict:
     return {"rate": rate, "n": n, "ci": clopper_pearson(count(rate, n), n)}
 
 
-def transfer_pairs(c2a: dict) -> list[str]:
+def transfer_pairs(threshold_transfer: dict) -> list[str]:
     """One table per change: every pair, P_miss of the fixed threshold with its interval."""
     out = []
     for change, title in CHANGES.items():
-        if change not in c2a["changes"]:
+        if change not in threshold_transfer["changes"]:
             continue
         out += [f"### {title}", ""]
         rows = []
-        for p in c2a["changes"][change]["pairs"]:
+        for p in threshold_transfer["changes"][change]["pairs"]:
             cells = [p["group"], p["ref"], p["target"], str(p["n_target"])]
             for s in TRANSFER_SCORES:
                 r = pair_row(p, s)
@@ -354,14 +354,14 @@ def transfer_pairs(c2a: dict) -> list[str]:
     return out
 
 
-def group_summary(c2a: dict) -> list[str]:
+def group_summary(threshold_transfer: dict) -> list[str]:
     """Per change and group: range of P_miss over pairs and the widest interval bounds."""
     rows = []
     for change, title in CHANGES.items():
-        if change not in c2a["changes"]:
+        if change not in threshold_transfer["changes"]:
             continue
         groups: dict[str, list] = {}
-        for p in c2a["changes"][change]["pairs"]:
+        for p in threshold_transfer["changes"][change]["pairs"]:
             groups.setdefault(p["group"], []).append(p)
         for g, pairs in groups.items():
             cells = [title, g, str(len(pairs))]
@@ -400,12 +400,12 @@ def recal_summary(pairs: list[dict], score: str, K: str, alpha: str = ALPHA) -> 
     }
 
 
-def recal_table(c2a: dict, K: str = RECAL_K) -> list[str]:
+def recal_table(threshold_transfer: dict, K: str = RECAL_K) -> list[str]:
     rows = []
     for change, title in CHANGES.items():
-        if change not in c2a["changes"]:
+        if change not in threshold_transfer["changes"]:
             continue
-        pairs = c2a["changes"][change]["pairs"]
+        pairs = threshold_transfer["changes"][change]["pairs"]
         # a change that mixes batch_cdp and image targets is split by group
         subsets = {title: pairs}
         if len({"n_templates" in p for p in pairs}) > 1:
@@ -464,10 +464,10 @@ def session_cell(target: dict, score: str, alpha: str = ALPHA) -> str:
     return pct_ci(r["share"], r["ci"])
 
 
-def session_tables(c2b: dict) -> list[str]:
+def session_tables(session_change: dict) -> list[str]:
     out = []
-    refs = dict(c2b["indigo"])
-    refs["scantrust"] = c2b["scantrust"]
+    refs = dict(session_change["indigo"])
+    refs["scantrust"] = session_change["scantrust"]
     for name, ref in refs.items():
         out += [f"### {name} (reference `{ref['reference']}`)", ""]
         rows = [
@@ -477,7 +477,7 @@ def session_tables(c2b: dict) -> list[str]:
         ]
         header = ["change", "target", "n judged"] + [f"`{s}`" for s in SESSION_SCORES]
         out += md_table(header, rows) + [""]
-    pred = c2b.get("prediction")
+    pred = session_change.get("prediction")
     if pred:
         out += [f"Prediction: {pred['rule']} Holds: {pred['holds']}.", ""]
     return out
@@ -567,12 +567,12 @@ def build(dirs: list[Path]) -> str:
         "",
     ]
     sources = {
-        "c1a": ("c1a_noise", None, False),
-        "c1a_noframe": ("c1a_noframe", None, False),
-        "c1b": ("c1b_context", None, False),
-        "c2a": ("c2a_transfer", None, False),
-        "c2b": ("c2b_session", None, False),
-        "c2a_fakes": ("c2a_fakes", "test", True),
+        "noise_sources": ("noise_sources", None, False),
+        "noise_sources_no_frame": ("noise_sources_no_frame", None, False),
+        "flip_models": ("flip_models", None, False),
+        "threshold_transfer": ("threshold_transfer", None, False),
+        "session_change": ("session_change", None, False),
+        "threshold_transfer_fakes": ("threshold_transfer_fakes", "test", True),
     }
     res, used = {}, []
     for name, (experiment, stage, test) in sources.items():
@@ -585,7 +585,7 @@ def build(dirs: list[Path]) -> str:
         used.append([name, path.name + note, str(res[name].get("git", "-"))[:7]])
     lines += ["## Inputs", ""] + md_table(["experiment", "file", "commit"], used) + [""]
 
-    if "c1a" in res:
+    if "noise_sources" in res:
         lines += [
             "## Noise of originals that the 3x3 model misses",
             "",
@@ -596,10 +596,10 @@ def build(dirs: list[Path]) -> str:
             ),
             "",
         ]
-        lines += rho_tables(res["c1a"]) + [""]
-        lines += ["### Split of the noise (%)", ""] + split_table(res["c1a"]) + [""]
+        lines += rho_tables(res["noise_sources"]) + [""]
+        lines += ["### Split of the noise (%)", ""] + split_table(res["noise_sources"]) + [""]
         lines += ["### rho between prints by reliability class", ""]
-        lines += class_table(res["c1a"]) + [""]
+        lines += class_table(res["noise_sources"]) + [""]
         lines += [
             "### Image effect",
             "",
@@ -611,8 +611,8 @@ def build(dirs: list[Path]) -> str:
             ),
             "",
         ]
-        lines += image_table(res["c1a"], res.get("c1a_noframe")) + [""]
-    if "c1b" in res:
+        lines += image_table(res["noise_sources"], res.get("noise_sources_no_frame")) + [""]
+    if "flip_models" in res:
         lines += [
             "## Flip models with a larger context",
             "",
@@ -622,9 +622,9 @@ def build(dirs: list[Path]) -> str:
             ),
             "",
         ]
-        lines += flip_model_tables(res["c1b"])
+        lines += flip_model_tables(res["flip_models"])
 
-    if "c2a" in res:
+    if "threshold_transfer" in res:
         lines += [
             "## A threshold set on originals, applied to another condition",
             "",
@@ -634,7 +634,7 @@ def build(dirs: list[Path]) -> str:
             ),
             "",
         ]
-        lines += group_summary(res["c2a"]) + [""]
+        lines += group_summary(res["threshold_transfer"]) + [""]
         lines += [
             f"### After recalibration on K = {RECAL_K} originals of the target",
             "",
@@ -644,17 +644,17 @@ def build(dirs: list[Path]) -> str:
             ),
             "",
         ]
-        lines += recal_table(res["c2a"]) + [""]
-        lines += ["## Every pair", ""] + transfer_pairs(res["c2a"])
-    if "c2b" in res:
+        lines += recal_table(res["threshold_transfer"]) + [""]
+        lines += ["## Every pair", ""] + transfer_pairs(res["threshold_transfer"])
+    if "session_change" in res:
         lines += [
             "## Originals of another session judged by a detector of session 0",
             "",
             "Share of target originals rejected (threshold on session-0 originals).",
             "",
         ]
-        lines += session_tables(res["c2b"])
-    if "c2a_fakes" in res:
+        lines += session_tables(res["session_change"])
+    if "threshold_transfer_fakes" in res:
         lines += [
             "## Transfer with fakes (test stage)",
             "",
@@ -664,7 +664,7 @@ def build(dirs: list[Path]) -> str:
             ),
             "",
         ]
-        lines += fakes_tables(res["c2a_fakes"])
+        lines += fakes_tables(res["threshold_transfer_fakes"])
     lines += [
         "## Seeds of every result file",
         "",

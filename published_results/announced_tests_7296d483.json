@@ -1,0 +1,172 @@
+{
+ "experiment": "announced_tests",
+ "stage": "test",
+ "git": "d9b576af14f3d2792c450a4cf02562832b7b6089",
+ "config": {
+  "alpha": 0.05,
+  "phones": [
+   "iPhone12Pro",
+   "SamsungGN20U"
+  ],
+  "averaging_attacks": [
+   "otsu+unsharp",
+   "deep+unsharp"
+  ],
+  "best_of_3": {
+   "device": "SamsungGN20U",
+   "alpha": 0.01
+  },
+  "context_mask_phone": "SamsungGN20U",
+  "predictions": {
+   "vote": {
+    "attack": "otsu+unsharp",
+    "alpha": 0.05,
+    "max_ratio": 0.5,
+    "max_p_value": 0.05
+   },
+   "best_of_3": {
+    "device": "SamsungGN20U",
+    "alpha": 0.01,
+    "max_p_fa": 0.1,
+    "max_p_miss": 0.04
+   },
+   "context_mask": {
+    "alpha": 0.05,
+    "lower_on": "SamsungGN20U",
+    "not_higher_on": "iPhone12Pro",
+    "batch_attacks": [
+     "otsu+unsharp",
+     "deep+unsharp"
+    ]
+   }
+  }
+ },
+ "sources": {
+  "detection": {
+   "file": "c3a_9cf8e64f_test.json",
+   "git": "d9b576af14f3d2792c450a4cf02562832b7b6089"
+  },
+  "vote": {
+   "file": "p1_3f59ea51_test.json",
+   "git": "d9b576af14f3d2792c450a4cf02562832b7b6089"
+  },
+  "best_of_3": {
+   "file": "p2_9ab82b5b_test.json",
+   "git": "d9b576af14f3d2792c450a4cf02562832b7b6089"
+  },
+  "context_mask": {
+   "file": "p3_1224833c_test.json",
+   "git": "d9b576af14f3d2792c450a4cf02562832b7b6089"
+  }
+ },
+ "comparisons": {
+  "1_masked_hamming_vs_hamming_iPhone12Pro": {
+   "p_fa_first": 0.00348,
+   "p_fa_second": 0.57963,
+   "test": "mcnemar_exact",
+   "n_fakes": 1149,
+   "only_first_rejects": 662,
+   "only_second_rejects": 0,
+   "p_value": 1.0451361413042083e-199
+  },
+  "1_masked_hamming_vs_hamming_SamsungGN20U": {
+   "p_fa_first": 0.69358,
+   "p_fa_second": 0.95486,
+   "test": "mcnemar_exact",
+   "n_fakes": 1152,
+   "only_first_rejects": 301,
+   "only_second_rejects": 0,
+   "p_value": 4.909093465297727e-91
+  },
+  "2_masked_hamming_vs_hamming_batch_otsu+unsharp": {
+   "test": "wilcoxon_paired",
+   "n_templates": 40,
+   "mean_p_fa_first": 0.9780000000000001,
+   "mean_p_fa_second": 0.6155,
+   "p_value": 8.649410850071479e-08
+  },
+  "3_binned_mahalanobis_vs_hamming_batch_otsu+unsharp": {
+   "test": "wilcoxon_paired",
+   "n_templates": 40,
+   "mean_p_fa_first": 0.45099999999999996,
+   "mean_p_fa_second": 0.6155,
+   "p_value": 0.0309592381618865
+  },
+  "3_binned_mahalanobis_vs_hamming_batch_deep+unsharp": {
+   "test": "wilcoxon_paired",
+   "n_templates": 40,
+   "mean_p_fa_first": 0.17350000000000002,
+   "mean_p_fa_second": 0.54,
+   "p_value": 6.2393419941178615e-06
+  },
+  "4_lrt_vote_vs_hamming_batch_otsu+unsharp": {
+   "test": "wilcoxon_paired",
+   "n_templates": 40,
+   "mean_p_fa_first": 0.044500000000000005,
+   "mean_p_fa_second": 0.6155,
+   "p_value": 9.78141286252756e-08
+  },
+  "5_min3_vs_single_SamsungGN20U": {
+   "test": "mcnemar_exact",
+   "target_p_miss": 0.01,
+   "p_fa_first": 0.03565,
+   "p_fa_second": 0.98696,
+   "n_fakes": 1150,
+   "only_first_rejects": 1094,
+   "only_second_rejects": 0,
+   "p_value": 0.0
+  },
+  "6_mask_5x5_vs_mask_3x3_SamsungGN20U": {
+   "p_fa_first": 0.55816,
+   "p_fa_second": 0.69705,
+   "test": "mcnemar_exact",
+   "n_fakes": 1152,
+   "only_first_rejects": 160,
+   "only_second_rejects": 0,
+   "p_value": 1.3684555315672042e-48
+  }
+ },
+ "predictions": {
+  "vote": {
+   "rule": "batch otsu+unsharp, P_fa at equal P_miss 0.05 (threshold on the test originals): lrt_vote below 0.5 times hamming, and paired Wilcoxon on the P_fa per template with p < 0.05",
+   "p_fa_lrt_vote": 0.048,
+   "p_fa_hamming": 0.5275,
+   "wilcoxon": {
+    "test": "wilcoxon_paired",
+    "n_templates": 40,
+    "mean_p_fa_first": 0.048,
+    "mean_p_fa_second": 0.5275000000000001,
+    "p_value": 4.0330425222847585e-07
+   },
+   "holds": true
+  },
+  "best_of_3": {
+   "rule": "SamsungGN20U, minimum of 3 captures, target P_miss 0.01: P_fa < 0.1 with a realized P_miss <= 0.04",
+   "p_fa": 0.03565,
+   "p_miss": 0.00956,
+   "holds": true
+  },
+  "context_mask": {
+   "rule": "P_fa at target P_miss 0.05, 5x5 mask against 3x3 mask on the same positions: lower on SamsungGN20U, not higher on iPhone12Pro, and not lower on batch_cdp (otsu+unsharp, deep+unsharp)",
+   "p_fa_5x5_3x3": {
+    "SamsungGN20U": [
+     0.55816,
+     0.69705
+    ],
+    "iPhone12Pro": [
+     0.00087,
+     0.00087
+    ],
+    "otsu+unsharp": [
+     0.922,
+     0.8775
+    ],
+    "deep+unsharp": [
+     0.663,
+     0.6815
+    ]
+   },
+   "holds": false
+  }
+ }
+}

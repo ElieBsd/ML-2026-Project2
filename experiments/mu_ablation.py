@@ -7,7 +7,7 @@ only show here how much the results move for mu in {0.003, 0.01, 0.03}. Nothing 
 from this file.
 
 Same data, blocks, codebooks and conformal thresholds as the detection experiment
-(experiments/c3a_detection.py, imported unchanged, development stage): Indigo templates
+(experiments/fake_free_detection.py, imported unchanged, development stage): Indigo templates
 1-288, Scantrust batch_cdp group 0, development fakes of unique_cdp. No test fake is read.
 The row mu = 0.01 is the masked_hamming row of that experiment.
 
@@ -24,8 +24,8 @@ from pathlib import Path
 
 import yaml
 
-from experiments import c3a_detection as c3a
-from experiments.e0_sanity import _round, git_state
+from experiments import fake_free_detection
+from experiments.sanity_checks import _round, git_state
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -42,7 +42,7 @@ def keep_score(tree, score: str):
     """
     if not isinstance(tree, dict):
         return tree
-    if score in tree and any(k in tree for k in c3a.SCORES if k != score):
+    if score in tree and any(k in tree for k in fake_free_detection.SCORES if k != score):
         return keep_score(tree[score], score)
     return {k: keep_score(v, score) for k, v in tree.items() if k not in DROP}
 
@@ -84,7 +84,7 @@ def run(data_dir: Path, base: dict, mus, log) -> dict:
     rows, reference = {}, None
     for mu in mus:
         log(f"mu = {mu}")
-        result = main_rows(c3a.run(data_dir, {**base, "mu": mu}, "dev", log), base)
+        result = main_rows(fake_free_detection.run(data_dir, {**base, "mu": mu}, "dev", log), base)
         rows[mu] = keep_score(result, SCORE)
         if reference is None:
             reference = keep_score(result, REFERENCE)

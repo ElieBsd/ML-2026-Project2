@@ -7,14 +7,14 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the experiments package
 
-from experiments import c3a_detection as c3a
+from experiments import fake_free_detection
 from experiments import mu_ablation as ab
 
 
 def _measures(value):
     """One condition of the detection result: every score, with a per-image list."""
     row = {"p_fa": value, "p_miss": 0.05, "fake_correct": [1, 0]}
-    return {k: {"auc": value, "alpha_0.05": dict(row)} for k in c3a.SCORES}
+    return {k: {"auc": value, "alpha_0.05": dict(row)} for k in fake_free_detection.SCORES}
 
 
 def _result(value):
@@ -27,13 +27,18 @@ def _result(value):
         },
         "indigo_capture_range": {"iPhone12Pro": {}},
         "scantrust_unique": {
-            "attacks": {"otsu": {k: {"alpha_0.05": {"p_fa_mean": value}} for k in c3a.SCORES}},
+            "attacks": {
+                "otsu": {
+                    k: {"alpha_0.05": {"p_fa_mean": value}} for k in fake_free_detection.SCORES
+                }
+            },
             "class_profile": {"originals": [0.1]},
         },
         "scantrust_batch": {
             "attacks": {
                 "otsu+unsharp": {
-                    k: {"alpha_0.05": {"conformal": dict(batch_row)}} for k in c3a.SCORES
+                    k: {"alpha_0.05": {"conformal": dict(batch_row)}}
+                    for k in fake_free_detection.SCORES
                 }
             }
         },
@@ -68,7 +73,7 @@ def test_run_changes_only_mu_and_stays_on_development(monkeypatch):
         calls.append((cfg["mu"], stage, {k: v for k, v in cfg.items() if k != "mu"}))
         return _result(cfg["mu"])
 
-    monkeypatch.setattr(c3a, "run", fake_run)
+    monkeypatch.setattr(fake_free_detection, "run", fake_run)
     out = ab.run(Path("nowhere"), {**BASE, "mu": 0.01}, [0.003, 0.01, 0.03], lambda m: None)
     assert [c[:2] for c in calls] == [(0.003, "dev"), (0.01, "dev"), (0.03, "dev")]
     assert all(c[2] == BASE for c in calls)
@@ -82,7 +87,7 @@ def test_run_changes_only_mu_and_stays_on_development(monkeypatch):
 
 def _config(tmp_path, mus, reported=0.01):
     path = tmp_path / "mu.yaml"
-    cfg = {"base_config": "configs/c3a.yaml", "mus": mus, "reported_mu": reported}
+    cfg = {"base_config": "configs/fake_free_detection.yaml", "mus": mus, "reported_mu": reported}
     path.write_text(yaml.safe_dump({**cfg, "summary_alpha": 0.05}))
     return path
 

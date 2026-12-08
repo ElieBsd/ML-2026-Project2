@@ -11,7 +11,7 @@ judged and is left as it is. Three levels of detail, all with the same law:
                           that only use counts.
 
 The null reference redoes the whole computation, codebook included, on
-such draws (200 of them in experiments/c1a_noise.py).
+such draws (200 of them in experiments/noise_sources.py).
 """
 
 import numpy as np

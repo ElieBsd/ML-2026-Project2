@@ -9,12 +9,12 @@ intervals on templates).
 (b) Scantrust batch: the attacker averages several prints, so the estimate is right on
     reliable patterns and the fake errs on unreliable ones.
 
-No data is read: only the test-stage result of the two-pass experiment (c3b_two_pass),
+No data is read: only the test-stage result of the two-pass experiment (two_pass_prediction),
 which is a file of per-class counts. By default it is the result of the frozen config.
 
 Usage:
     python -m experiments.fig3
-    python -m experiments.fig3 --c3b results/c3b_<hash>_test.json
+    python -m experiments.fig3 --two-pass results/two_pass_prediction_<hash>_test.json
 Writes report/figures/fig3.pdf.
 """
 
@@ -43,8 +43,8 @@ def result_path(name: str) -> Path:
 
 def load(path: Path) -> dict:
     result = json.loads(path.read_text())
-    if result.get("experiment") != "c3b_two_pass":
-        raise SystemExit(f"{path} is not a result of c3b_two_pass")
+    if result.get("experiment") != "two_pass_prediction":
+        raise SystemExit(f"{path} is not a result of two_pass_prediction")
     if result.get("stage") != "test":
         raise SystemExit(f"{path} is not a test-stage result")
     return result
@@ -82,9 +82,9 @@ def first_unreliable(by_class: list) -> int:
     return next(k for k, r in enumerate(by_class) if r["class"][0] >= 0.5)
 
 
-def batch_prediction(c3b: dict) -> list:
+def batch_prediction(two_pass: dict) -> list:
     """The prediction does not depend on the attack: check it, then return it once."""
-    batch = c3b["scantrust"]["batch"]
+    batch = two_pass["scantrust"]["batch"]
     rows = [batch[a]["by_class"] for a, _, _ in AVERAGING]
     for other in rows[1:]:
         if not np.allclose([r["gap_pred"] for r in rows[0]], [r["gap_pred"] for r in other]):
@@ -153,14 +153,14 @@ def _legend(fig, top, bottom) -> None:
     )
 
 
-def plot_fig3(c3b: dict, path: Path) -> None:
+def plot_fig3(two_pass: dict, path: Path) -> None:
     """Two panels stacked, at the width of one column; same axes so gaps compare."""
     import matplotlib.pyplot as plt
 
     setup()
-    phone = c3b["indigo"]["mobile"][PHONE]
-    batch = c3b["scantrust"]["batch"]
-    pred_batch = batch_prediction(c3b)
+    phone = two_pass["indigo"]["mobile"][PHONE]
+    batch = two_pass["scantrust"]["batch"]
+    pred_batch = batch_prediction(two_pass)
     labels = class_labels(phone["by_class"])
     n, start = len(labels), first_unreliable(phone["by_class"])
 
@@ -207,13 +207,13 @@ def plot_fig3(c3b: dict, path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fig. 3 from the two-pass test result")
-    parser.add_argument("--c3b", type=Path, help="c3b_two_pass test-stage result")
+    parser.add_argument("--two-pass", type=Path, help="two_pass_prediction test-stage result")
     args = parser.parse_args(argv)
-    path = args.c3b or result_path("c3b")
-    c3b = load(path)
-    print(f"{path.name}: git {c3b['git']}")
+    path = args.two_pass or result_path("two_pass_prediction")
+    two_pass = load(path)
+    print(f"{path.name}: git {two_pass['git']}")
     out = ROOT / "report" / "figures" / "fig3.pdf"
-    plot_fig3(c3b, out)
+    plot_fig3(two_pass, out)
     print(f"written to {out.relative_to(ROOT)}")
     return 0
 

@@ -48,15 +48,14 @@ PRINTERS = ("HPI55", "HPI76")
 ATTACKS = ("otsu+unsharp", "deep+unsharp")
 COLUMNS = ("iPhone", "Samsung", "scanner_same", "scanner_other", *ATTACKS)
 SOURCES = {
-    "c3a": "c3a_detection",
-    "c3c": "c3c_oracle",
-    "p1": "p1_vote",
-    "p2": "p2_best_of_3",
-    "p3": "p3_context_mask",
+    "detection": "fake_free_detection",
+    "oracle": "supervised_oracle",
+    "likelihood_ratio": "averaging_likelihood_ratio",
+    "best_of_three": "best_of_three",
+    "context_mask": "context_mask",
     "cnn": "cnn_oracle",
 }
 OPTIONAL = ("cnn",)  # no rows for these if their result does not exist
-CONFIG_NAMES = {"cnn": "cnn_oracle"}  # config file name, when it is not the source name
 ALL_FAKES = "all"  # row of the oracle result trained on all fake types of the session
 OTHER_SESSION = "unique V_U (all attacks)"
 SCORES = (
@@ -110,8 +109,11 @@ def spread(cells: list) -> Cell:
 
 
 def result_path(name: str) -> Path:
-    """Test-stage result file written by an experiment for its frozen config."""
-    config = CONFIG_NAMES.get(name, name)
+    """Test-stage result file written by an experiment for its frozen config.
+
+    name is a key of SOURCES; the config, the result file and the experiment share its value.
+    """
+    config = SOURCES[name]
     text = (ROOT / "configs" / f"{config}.yaml").read_text()
     digest = hashlib.sha1(text.encode()).hexdigest()[:8]
     return ROOT / "results" / f"{config}_{digest}_test.json"
@@ -158,28 +160,28 @@ def image_row(cond: dict, key, short=True) -> dict:
     return phones
 
 
-def detection_rows(c3a: dict) -> list:
+def detection_rows(detection: dict) -> list:
     rows = []
     for key, label in SCORES:
-        cells = image_row(c3a["indigo"], key)
+        cells = image_row(detection["indigo"], key)
         for attack in ATTACKS:
-            res = c3a["scantrust_batch"]["attacks"][attack][key][ALPHA]["conformal"]
+            res = detection["scantrust_batch"]["attacks"][attack][key][ALPHA]["conformal"]
             cells[attack] = point(res, "p_fa_ci_template_bootstrap")
         rows.append((label, cells))
     return rows
 
 
-def extension_rows(p1: dict, p2: dict, p3: dict) -> list:
+def extension_rows(likelihood_ratio: dict, best_of_three: dict, context_mask: dict) -> list:
     rows = []
     for key, label in MASKS:
-        cells = image_row(p3["indigo"], key)
+        cells = image_row(context_mask["indigo"], key)
         for attack in ATTACKS:
-            res = p3["scantrust_batch"][attack][key][ALPHA]
+            res = context_mask["scantrust_batch"][attack][key][ALPHA]
             cells[attack] = point(res, "p_fa_ci_template_bootstrap")
         rows.append((label, cells))
     vote = {
         a: point(
-            p1["scantrust_batch"]["attacks"][a]["lrt_vote"][ALPHA]["conformal"],
+            likelihood_ratio["scantrust_batch"]["attacks"][a]["lrt_vote"][ALPHA]["conformal"],
             "p_fa_ci_template_bootstrap",
         )
         for a in ATTACKS
@@ -189,7 +191,7 @@ def extension_rows(p1: dict, p2: dict, p3: dict) -> list:
         ("single", r"masked Hamming, one capture$^\ddagger$"),
         ("min3", "masked Hamming, best of three captures"),
     ):
-        res = p2["indigo_mobile"]
+        res = best_of_three["indigo_mobile"]
         cells = {
             col: point(res[ph]["results"]["masked_hamming"][key][ALPHA])
             for col, ph in zip(("iPhone", "Samsung"), PHONES)
@@ -239,14 +241,14 @@ def oracle_rows(result: dict, model: str = "logistic", label: str = "logistic") 
     ]
 
 
-def other_session_by_c(c3c: dict) -> dict:
+def other_session_by_c(oracle: dict) -> dict:
     """Range of P_fa over the grid of C, for the other-session oracle cells."""
-    grid = c3c["conditions"]["batch"]["oracle"][OTHER_SESSION]["logistic_by_C"]
+    grid = oracle["conditions"]["batch"]["oracle"][OTHER_SESSION]["logistic_by_C"]
     out = {}
     for attack in ATTACKS:
         values = [grid[c][attack][ALPHA]["conformal"]["p_fa"] for c in grid]
         out[attack] = (min(values), max(values))
-    chosen = {m["C"] for m in c3c["conditions"]["batch"]["oracle"][OTHER_SESSION]["models"]}
+    chosen = {m["C"] for m in oracle["conditions"]["batch"]["oracle"][OTHER_SESSION]["models"]}
     return {"range": out, "chosen": sorted(chosen)}
 
 
@@ -369,17 +371,19 @@ def render(blocks: list, by_c: dict, sources: dict) -> str:
 
 def build(results: dict) -> tuple[list, dict]:
     blocks = [
-        ("Scores without fakes", detection_rows(results["c3a"])),
+        ("Scores without fakes", detection_rows(results["detection"])),
         (
             "Extensions without fakes",
-            extension_rows(results["p1"], results["p2"], results["p3"]),
+            extension_rows(
+                results["likelihood_ratio"], results["best_of_three"], results["context_mask"]
+            ),
         ),
     ]
-    oracle = oracle_rows(results["c3c"])
+    oracle = oracle_rows(results["oracle"])
     if "cnn" in results:
         oracle += oracle_rows(results["cnn"], model="cnn", label="CNN")
     blocks.append(("Oracle: trained with fakes", oracle))
-    return blocks, other_session_by_c(results["c3c"])
+    return blocks, other_session_by_c(results["oracle"])
 
 
 def default_path(name: str) -> Path | None:

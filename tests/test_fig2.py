@@ -14,7 +14,7 @@ SCORES = ("hamming", "masked_hamming")
 
 
 def _pair(group, fixed, draws, per_template=False):
-    """c2a-like pair: fixed P_miss at 5 % and recalibration draws {K: [p_miss, ...]}."""
+    """Transfer-like pair: fixed P_miss at 5 % and recalibration draws {K: [p_miss, ...]}."""
     p = {
         "group": group,
         "ref": f"{group}_ref",
@@ -28,7 +28,7 @@ def _pair(group, fixed, draws, per_template=False):
     return p
 
 
-def _result(experiment="c2a_transfer"):
+def _result(experiment="threshold_transfer"):
     image = {100: [0.03, 0.05, 0.07]}
     changes = {
         "none": [_pair("HPI55", 0.05, image), _pair("HPI76", 0.04, image)],
@@ -112,13 +112,13 @@ def test_band_columns():
 
 def test_load_refuses_another_experiment(tmp_path):
     path = tmp_path / "x.json"
-    path.write_text(json.dumps(_result("c2a_fakes")))
+    path.write_text(json.dumps(_result("threshold_transfer_fakes")))
     with pytest.raises(SystemExit):
         fig2.load(path)
 
 
 def test_main_writes_the_figure(tmp_path):
-    src, out = tmp_path / "c2a.json", tmp_path / "fig2.pdf"
+    src, out = tmp_path / "threshold_transfer.json", tmp_path / "fig2.pdf"
     src.write_text(json.dumps(_result()))
     assert fig2.main(["--transfer", str(src), "--out", str(out)]) == 0
     assert out.read_bytes().startswith(b"%PDF")
@@ -127,4 +127,4 @@ def test_main_writes_the_figure(tmp_path):
 def test_result_path_is_the_one_of_the_current_config():
     path = fig2.result_path()
     assert path.parent.name == "results"
-    assert path.name.startswith("c2a_") and path.suffix == ".json"
+    assert path.name.startswith("threshold_transfer_") and path.suffix == ".json"

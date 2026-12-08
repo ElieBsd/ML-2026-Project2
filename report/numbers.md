@@ -6,11 +6,12 @@ Written by `python -m experiments.report_numbers` from the result files below; d
 
 | experiment | file | commit |
 |---|---|---|
-| c1a | c1a_46af6de4.json | 46ab114 |
-| c1b | c1b_5d790c8a.json | 46ab114 |
-| c2a | c2a_0e700071.json | fede38d |
-| c2b | c2b_b31c53db.json | 46ab114 |
-| c2a_fakes | c2a_fakes_cf4473d8_test.json | d9b576a |
+| noise_sources | noise_sources_46af6de4.json | 46ab114 |
+| noise_sources_no_frame | noise_sources_no_frame_c700a9ec.json | de32123 |
+| flip_models | flip_models_5d790c8a.json | 46ab114 |
+| threshold_transfer | threshold_transfer_0e700071.json | fede38d |
+| session_change | session_change_b31c53db.json | 46ab114 |
+| threshold_transfer_fakes | threshold_transfer_fakes_6d73497b_test.json | d9b576a |
 
 ## Noise of originals that the 3x3 model misses
 
@@ -54,7 +55,7 @@ Sets of prints (Indigo prints_*, Scantrust batch_cdp between prints): largest ab
 
 ### Image effect
 
-Standard deviation of the flip rate of an image beyond the binomial noise, over the binomial standard deviation, per file.
+Standard deviation of the flip rate of an image beyond the binomial noise, over the binomial standard deviation, per file. Scantrust templates have a black frame two symbols wide: "pattern only" leaves out the 196 frame symbols of the 2500 counted.
 
 | files | n files | lowest [95 % CI] to highest [95 % CI] |
 |---|---|---|
@@ -64,7 +65,9 @@ Standard deviation of the flip rate of an image beyond the binomial noise, over 
 | set | image / binomial [95 % CI] | null: 2.5 to 97.5 % | total / binomial |
 |---|---|---|---|
 | Scantrust batch_cdp | 0.90 [0.75, 1.05] | 0.00 to 0.24 | 1.35 [1.25, 1.45] |
+| Scantrust batch_cdp, pattern only (no frame) | 0.76 [0.61, 0.90] | 0.00 to 0.25 | 1.26 [1.17, 1.34] |
 | Scantrust unique_cdp (templates of the pool) | 0.68 [0.62, 0.72] | 0.00 to 0.22 | 1.21 [1.18, 1.23] |
+| Scantrust unique_cdp (templates of the pool), pattern only (no frame) | 0.66 [0.60, 0.71] | 0.00 to 0.21 | 1.20 [1.17, 1.22] |
 
 ## Flip models with a larger context
 
@@ -760,30 +763,16 @@ MISSING means the config has no seed: fine only for a script that draws nothing 
 | file | experiment | stage | commit | seed |
 |---|---|---|---|---|
 | announced_tests_7296d483.json | announced_tests | test | d9b576a | MISSING |
-| c1a_46af6de4.json | c1a_noise | - | 46ab114 | 0 |
-| c1a_fece28e9.json | c1a_noise | - | 689db01 | 0 |
-| c1b_3d1f3fd6.json | c1b_context | - | 444a17a | 0 |
-| c1b_5d790c8a.json | c1b_context | - | 46ab114 | 0 |
-| c2a_0e700071.json | c2a_transfer | - | fede38d | 0 |
-| c2a_fakes_a3385f88.json | c2a_fakes | dev | fede38d | 0 |
-| c2a_fakes_cf4473d8_test.json | c2a_fakes | test | d9b576a | 0 |
-| c2b_b31c53db.json | c2b_session | - | 46ab114 | 0 |
-| c3a_3cb99c89.json | c3a_detection | dev | 7ea1d7b | 0 |
-| c3a_9cf8e64f_test.json | c3a_detection | test | d9b576a | 0 |
-| c3a_a15ac808.json | c3a_detection | dev | fede38d | 0 |
-| c3b_517f7fa6.json | c3b_two_pass | dev | c01fb29 | 0 |
-| c3b_a95c2631.json | c3b_two_pass | dev | fede38d | 0 |
-| c3b_da8d244e_test.json | c3b_two_pass | test | d9b576a | 0 |
-| c3c_22649601_test.json | c3c_oracle | test | d9b576a | 0 |
-| c3c_85ad1d69.json | c3c_oracle | dev | fede38d | 0 |
-| c3c_cd5dc7c7.json | c3c_oracle | dev | 7ea1d7b | 0 |
-| cnn_oracle_7234e87b_test.json | cnn_oracle | test | 67250dc | 0 |
-| cnn_oracle_e23256e1.json | cnn_oracle | dev | 354e4f4 | 0 |
-| e0_88674298.json | e0_sanity | dev | 689db01 | 0 |
-| p1_3f59ea51_test.json | p1_vote | test | d9b576a | 0 |
-| p1_9560a2b0.json | p1_vote | dev | fede38d | 0 |
-| p2_7469f958.json | p2_best_of_3 | dev | fede38d | 0 |
-| p2_9ab82b5b_test.json | p2_best_of_3 | test | d9b576a | 0 |
-| p3_1224833c_test.json | p3_context_mask | test | d9b576a | 0 |
-| p3_eb05c2ff.json | p3_context_mask | dev | 7ea1d7b | 0 |
-| p3_fac0223f.json | p3_context_mask | dev | 444a17a | 0 |
+| averaging_likelihood_ratio_3f59ea51_test.json | averaging_likelihood_ratio | test | d9b576a | 0 |
+| best_of_three_9ab82b5b_test.json | best_of_three | test | d9b576a | 0 |
+| cnn_oracle_eb06c1da_test.json | cnn_oracle | test | 67250dc | 0 |
+| context_mask_1224833c_test.json | context_mask | test | d9b576a | 0 |
+| fake_free_detection_9cf8e64f_test.json | fake_free_detection | test | d9b576a | 0 |
+| flip_models_5d790c8a.json | flip_models | - | 46ab114 | 0 |
+| noise_sources_46af6de4.json | noise_sources | - | 46ab114 | 0 |
+| noise_sources_no_frame_c700a9ec.json | noise_sources_no_frame | - | de32123 | 0 |
+| session_change_b31c53db.json | session_change | - | 46ab114 | 0 |
+| supervised_oracle_22649601_test.json | supervised_oracle | test | d9b576a | 0 |
+| threshold_transfer_0e700071.json | threshold_transfer | - | fede38d | 0 |
+| threshold_transfer_fakes_6d73497b_test.json | threshold_transfer_fakes | test | d9b576a | 0 |
+| two_pass_prediction_da8d244e_test.json | two_pass_prediction | test | d9b576a | 0 |

@@ -96,12 +96,12 @@ def _results(vote_fa=(0.1, 0.0, 0.2, 0.1, 0.0, 0.1), min3=(0.03, 0.02), mask=Non
         "deep+unsharp": (0.6, 0.6),
     }
 
-    def mk(p5, p3, n=10):
-        c5 = [1] * round(n * (1 - p5)) + [0] * round(n * p5)
-        c3 = [1] * round(n * (1 - p3)) + [0] * round(n * p3)
+    def mk(p_5x5, p_3x3, n=10):
+        c5 = [1] * round(n * (1 - p_5x5)) + [0] * round(n * p_5x5)
+        c3 = [1] * round(n * (1 - p_3x3)) + [0] * round(n * p_3x3)
         return {
-            "mask_5x5": {"alpha_0.05": {"p_fa": p5, "fake_correct": c5}},
-            "mask_3x3": {"alpha_0.05": {"p_fa": p3, "fake_correct": c3}},
+            "mask_5x5": {"alpha_0.05": {"p_fa": p_5x5, "fake_correct": c5}},
+            "mask_3x3": {"alpha_0.05": {"p_fa": p_3x3, "fake_correct": c3}},
         }
 
     ctx = {
@@ -159,16 +159,21 @@ def test_predictions_hold_and_fail_as_written():
 
 def test_only_single_test_stage_files_are_read(tmp_path):
     with pytest.raises(SystemExit, match="found 0"):
-        at.load_test_result(tmp_path, "c3a")
-    (tmp_path / "c3a_aaaa_test.json").write_text(json.dumps({"stage": "dev"}))
+        at.load_test_result(tmp_path, "fake_free_detection")
+    (tmp_path / "fake_free_detection_aaaa_test.json").write_text(json.dumps({"stage": "dev"}))
     with pytest.raises(SystemExit, match="not a test-stage"):
-        at.load_test_result(tmp_path, "c3a")
-    (tmp_path / "c3a_bbbb_test.json").write_text(json.dumps({"stage": "test"}))
+        at.load_test_result(tmp_path, "fake_free_detection")
+    (tmp_path / "fake_free_detection_bbbb_test.json").write_text(json.dumps({"stage": "test"}))
     with pytest.raises(SystemExit, match="found 2"):
-        at.load_test_result(tmp_path, "c3a")
-    (tmp_path / "c3a_dev.json").write_text("{}")  # a development file is never picked up
-    (tmp_path / "c3a_aaaa_test.json").unlink()
-    assert at.load_test_result(tmp_path, "c3a")["_file"] == "c3a_bbbb_test.json"
+        at.load_test_result(tmp_path, "fake_free_detection")
+    (tmp_path / "fake_free_detection_dev.json").write_text(
+        "{}"
+    )  # a development file is never picked up
+    (tmp_path / "fake_free_detection_aaaa_test.json").unlink()
+    assert (
+        at.load_test_result(tmp_path, "fake_free_detection")["_file"]
+        == "fake_free_detection_bbbb_test.json"
+    )
 
 
 def test_main_writes_the_summary(tmp_path):
@@ -177,4 +182,4 @@ def test_main_writes_the_summary(tmp_path):
     assert at.main(["--results-dir", str(tmp_path)]) == 0
     out = json.loads(next(tmp_path.glob("announced_tests_*.json")).read_text())
     assert set(out["predictions"]) == {"vote", "best_of_3", "context_mask"}
-    assert out["sources"]["detection"]["file"] == "c3a_x_test.json"
+    assert out["sources"]["detection"]["file"] == "fake_free_detection_x_test.json"

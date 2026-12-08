@@ -1,11 +1,13 @@
 # Small convolutional network trained on real fakes: ORACLE reference, not a fake-free method.
-# Same conditions, images, blocks and thresholds as the logistic regression of c3c_oracle.py;
-# the network replaces the logistic regression on the 8 per-class deviations.
+# Same conditions, images, blocks and thresholds as the logistic regression of
+# supervised_oracle.py; the network replaces the logistic regression on the 8 per-class
+# deviations.
 data_dir: dataset
 seed: 0                      # draw of block E (as the logistic run), model seeds, bootstrap
 n_boot: 2000                 # bootstrap over templates (batch_cdp)
 mu: 0.01                     # masked_hamming, only for the check against the logistic result
-# Copied from configs/c3c.yaml (a test checks they are equal): same conditions and blocks.
+# Copied from configs/supervised_oracle.yaml (a test checks they are equal): same conditions
+# and blocks.
 indigo:
   mobile: {devices: [iPhone12Pro, SamsungGN20U], capture: 1, estimate: EHPI55, alphas: [0.01, 0.05]}
   scanner:
@@ -48,7 +50,7 @@ train:
 selection: {criterion: balanced_log_loss, relation: same, tie: 0.0001}
 # Results of the logistic run on the same images: the fake-free scores and the training
 # sets must match them before any network is trained (required at the test stage).
-c3c_reference:
-  dev: results/c3c_cd5dc7c7.json
-  test: results/c3c_22649601_test.json
+supervised_reference:
+  dev: results/supervised_oracle_cd5dc7c7.json
+  test: results/supervised_oracle_22649601_test.json
 freeze_commit: "acff60779858ee0f427a028959fdf9627887c7a8"         # --stage test refuses to run without it

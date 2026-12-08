@@ -37,7 +37,7 @@ def setup() -> None:
 
 
 # Fig. 2: one colour per score (marker shapes differ too).
-C2_SCORE_COLORS = {
+TRANSFER_SCORE_COLORS = {
     "hamming": "#7f7f7f",
     "masked_hamming": "#2a78d6",
     "centered_z": "#a05195",

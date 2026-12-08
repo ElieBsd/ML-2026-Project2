@@ -16,7 +16,8 @@ Three predictions on the add-on methods were written down with them; the config 
 their numbers. They are judged here, on the test-stage files only.
 
 This script reads no image and no count: only the test-stage result files of
-c3a_detection, p1_vote, p2_best_of_3 and p3_context_mask (exactly one each in results/).
+fake_free_detection, averaging_likelihood_ratio, best_of_three and context_mask (exactly one
+each in results/).
 
 Usage:
     python -m experiments.announced_tests --config configs/announced_tests.yaml
@@ -33,11 +34,16 @@ import yaml
 from scipy import stats
 
 from cdpbpc.metrics import mcnemar_exact, wilcoxon_paired
-from experiments.e0_sanity import git_state
+from experiments.sanity_checks import git_state
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
-SOURCES = {"detection": "c3a", "vote": "p1", "best_of_3": "p2", "context_mask": "p3"}
+SOURCES = {
+    "detection": "fake_free_detection",
+    "vote": "averaging_likelihood_ratio",
+    "best_of_3": "best_of_three",
+    "context_mask": "context_mask",
+}
 
 
 def load_test_result(results_dir: Path, prefix: str) -> dict:

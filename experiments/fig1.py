@@ -5,13 +5,13 @@ capture), with 95 % bootstrap intervals on templates. Right: held-out log-loss p
 read of the flip models (constant rate, 3x3 table, 5x5 table with back-off, 7x7 boosted
 trees, per-position ceiling), one marker per test set.
 
-No data is read: only the result files of the noise experiment (c1a_noise) and of the
-flip-model experiment (c1b_context), which use originals and templates only. By default
+No data is read: only the result files of the noise experiment (noise_sources) and of the
+flip-model experiment (flip_models), which use originals and templates only. By default
 the result files are the ones of the current configs (same name as their scripts write).
 
 Usage:
     python -m experiments.fig1
-    python -m experiments.fig1 --noise results/c1a_<hash>.json --models results/c1b_<hash>.json
+    python -m experiments.fig1 --noise results/noise_sources_<hash>.json --models results/flip_models_<hash>.json
 Writes report/figures/fig1.pdf.
 """
 
@@ -170,13 +170,13 @@ def plot_fig1(noise: dict, models: dict, path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fig. 1 from the two result files")
-    parser.add_argument("--noise", type=Path, help="c1a_noise result")
-    parser.add_argument("--models", type=Path, help="c1b_context result")
+    parser.add_argument("--noise", type=Path, help="noise_sources result")
+    parser.add_argument("--models", type=Path, help="flip_models result")
     args = parser.parse_args(argv)
-    noise_path = args.noise or result_path("c1a")
-    models_path = args.models or result_path("c1b")
-    noise = load(noise_path, "c1a_noise")
-    models = load(models_path, "c1b_context")
+    noise_path = args.noise or result_path("noise_sources")
+    models_path = args.models or result_path("flip_models")
+    noise = load(noise_path, "noise_sources")
+    models = load(models_path, "flip_models")
     for path, result in ((noise_path, noise), (models_path, models)):
         print(f"{path.name}: git {result['git']}")
     out = ROOT / "report" / "figures" / "fig1.pdf"

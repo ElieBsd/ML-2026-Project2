@@ -37,8 +37,8 @@ def _indigo(keys, value):
 def _results():
     scores = [k for k, _ in table1.SCORES]
     masks = [k for k, _ in table1.MASKS]
-    c3a = {
-        "experiment": "c3a_detection",
+    detection = {
+        "experiment": "fake_free_detection",
         "stage": "test",
         "git": "abc",
         "indigo": _indigo(scores, 0.2),
@@ -48,15 +48,15 @@ def _results():
             }
         },
     }
-    p3 = {
-        "experiment": "p3_context_mask",
+    context_mask = {
+        "experiment": "context_mask",
         "stage": "test",
         "git": "abc",
         "indigo": _indigo(masks, 0.1),
         "scantrust_batch": {a: {k: {A: _tpl(0.7)} for k in masks} for a in table1.ATTACKS},
     }
-    p1 = {
-        "experiment": "p1_vote",
+    likelihood_ratio = {
+        "experiment": "averaging_likelihood_ratio",
         "stage": "test",
         "git": "abc",
         "scantrust_batch": {
@@ -64,8 +64,8 @@ def _results():
         },
     }
     mh = {"single": {A: _img(0.6)}, "min3": {A: _img(0.003)}}
-    p2 = {
-        "experiment": "p2_best_of_3",
+    best_of_three = {
+        "experiment": "best_of_three",
         "stage": "test",
         "git": "abc",
         "indigo_mobile": {ph: {"results": {"masked_hamming": mh}} for ph in table1.PHONES},
@@ -112,8 +112,19 @@ def _results():
         "models": [{"C": 10.0}, {"C": 10.0}],
     }
     conditions["batch"] = {"oracle": batch}
-    c3c = {"experiment": "c3c_oracle", "stage": "test", "git": "abc", "conditions": conditions}
-    return {"c3a": c3a, "c3c": c3c, "p1": p1, "p2": p2, "p3": p3}
+    oracle = {
+        "experiment": "supervised_oracle",
+        "stage": "test",
+        "git": "abc",
+        "conditions": conditions,
+    }
+    return {
+        "detection": detection,
+        "oracle": oracle,
+        "likelihood_ratio": likelihood_ratio,
+        "best_of_three": best_of_three,
+        "context_mask": context_mask,
+    }
 
 
 def test_scanner_fakes_split_by_the_printer_of_the_fake():
@@ -123,7 +134,7 @@ def test_scanner_fakes_split_by_the_printer_of_the_fake():
 
 
 def test_scanner_columns_are_ranges_without_interval():
-    rows = dict(table1.detection_rows(_results()["c3a"]))
+    rows = dict(table1.detection_rows(_results()["detection"]))
     same = rows["Hamming distance"]["scanner_same"]
     # originals HPI55: f55/* are fakes 0 and 1; originals HPI76: f76/* are fakes 2 and 3
     assert same.p_fa == pytest.approx((0.2, 0.23))
@@ -136,7 +147,7 @@ def test_other_printer_keeps_the_estimate():
 
 
 def test_oracle_same_condition_is_the_model_trained_on_all_fakes():
-    same, _ = (cells for _, cells in table1.oracle_rows(_results()["c3c"]))
+    same, _ = (cells for _, cells in table1.oracle_rows(_results()["oracle"]))
     # model "all": fakes HPI55_* are 0.01 and 0.02, HPI76_* are 0.03 and 0.04
     assert same["scanner_same"].p_fa == pytest.approx((0.01, 0.04))
     assert same["scanner_other"].p_fa == pytest.approx((0.01, 0.04))
@@ -145,7 +156,7 @@ def test_oracle_same_condition_is_the_model_trained_on_all_fakes():
 
 
 def test_oracle_scanner_other_condition_keeps_the_estimate():
-    _, other = (cells for _, cells in table1.oracle_rows(_results()["c3c"]))
+    _, other = (cells for _, cells in table1.oracle_rows(_results()["oracle"]))
     # same-printer fakes judged by the model trained on the same estimate, other printer
     assert other["scanner_same"].p_fa == (0.8, 0.8)
     # other-printer fakes judged by the model trained on the same estimate, same printer
@@ -155,7 +166,11 @@ def test_oracle_scanner_other_condition_keeps_the_estimate():
 
 
 def test_extension_rows_fill_only_their_columns():
-    rows = dict(table1.extension_rows(*(_results()[k] for k in ("p1", "p2", "p3"))))
+    rows = dict(
+        table1.extension_rows(
+            *(_results()[k] for k in ("likelihood_ratio", "best_of_three", "context_mask"))
+        )
+    )
     assert set(rows["likelihood ratio, averaging attacker"]) == set(table1.ATTACKS)
     assert set(rows["masked Hamming, best of three captures"]) == {"iPhone", "Samsung"}
     assert rows["masked Hamming, best of three captures"]["Samsung"].p_fa == (0.003,)
@@ -172,7 +187,7 @@ def test_bold_marks_the_lowest_rate_without_fakes_never_the_oracle():
 
 
 def test_other_session_range_over_c():
-    by_c = table1.other_session_by_c(_results()["c3c"])
+    by_c = table1.other_session_by_c(_results()["oracle"])
     assert by_c["chosen"] == [10.0]
     assert by_c["range"]["otsu+unsharp"] == (0.7, 0.9)
 
@@ -198,13 +213,13 @@ def test_main_writes_the_table(tmp_path, monkeypatch):
 
 
 def test_a_development_result_is_refused(tmp_path):
-    path = tmp_path / "c3a.json"
-    path.write_text(json.dumps({**_results()["c3a"], "stage": "dev"}))
+    path = tmp_path / "detection.json"
+    path.write_text(json.dumps({**_results()["detection"], "stage": "dev"}))
     with pytest.raises(SystemExit, match="not a test-stage result"):
-        table1.load(path, "c3a_detection")
+        table1.load(path, "fake_free_detection")
 
 
 def test_default_inputs_follow_the_frozen_configs():
-    for name in table1.SOURCES:
+    for name, experiment in table1.SOURCES.items():
         path = table1.result_path(name)
-        assert path.name.startswith(f"{name}_") and path.name.endswith("_test.json")
+        assert path.name.startswith(f"{experiment}_") and path.name.endswith("_test.json")

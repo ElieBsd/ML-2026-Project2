@@ -18,13 +18,13 @@ A = table1.ALPHA
 SEED_POISON = 0.999  # every per-seed value: the table must never show it
 
 
-def _cnn(c3c: dict) -> dict:
+def _cnn(oracle: dict) -> dict:
     """CNN result shaped like the oracle result: same cells, key "cnn", 0.002 above.
 
     "cnn" holds the summary over seeds; "cnn_by_seed" holds per-seed values set to
     SEED_POISON.
     """
-    cnn = copy.deepcopy(c3c)
+    cnn = copy.deepcopy(oracle)
     cnn["experiment"] = "cnn_oracle"
     for cond in cnn["conditions"].values():
         for row in cond["oracle"].values():
@@ -45,7 +45,7 @@ def _cnn(c3c: dict) -> dict:
 
 def _with_cnn() -> dict:
     results = _results()
-    results["cnn"] = _cnn(results["c3c"])
+    results["cnn"] = _cnn(results["oracle"])
     return results
 
 
@@ -67,7 +67,7 @@ def test_per_seed_results_are_never_read():
 
 def test_cnn_cells_follow_the_same_reading_as_the_logistic():
     results = _with_cnn()
-    logistic = table1.oracle_rows(results["c3c"])
+    logistic = table1.oracle_rows(results["oracle"])
     cnn = table1.oracle_rows(results["cnn"], model="cnn", label="CNN")
     for (_, log_cells), (_, cnn_cells) in zip(logistic, cnn):
         for col in table1.COLUMNS:
@@ -149,7 +149,7 @@ def test_default_cnn_input_is_the_result_of_the_frozen_config(tmp_path, monkeypa
     path.write_text("{}")
     assert table1.default_path("cnn") == path
     with pytest.raises(FileNotFoundError):
-        table1.default_path("c3a")  # a source that is not optional
+        table1.default_path("detection")  # a source that is not optional
 
 
 def test_a_development_cnn_result_is_refused(tmp_path):

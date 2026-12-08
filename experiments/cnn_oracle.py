@@ -1,10 +1,10 @@
 """Small convolutional network trained on real fakes. ORACLE reference, never a fake-free method.
 
-The same question as c3c_oracle.py, with a richer model: does a network that sees the
+The same question as supervised_oracle.py, with a richer model: does a network that sees the
 whole image do better than the logistic regression on 8 per-class deviations when the
 fakes met later look like the training fakes, and does it lose as much when they do not?
 
-Everything but the model is taken from c3c_oracle.py, by import:
+Everything but the model is taken from supervised_oracle.py, by import:
 - the conditions, the cells, the blocks of each stage, the thresholds and the measures;
 - the training images of a model (fit_oracle: templates of train_ids, without the
   originals of block E);
@@ -18,7 +18,7 @@ logistic run that Table 1 reads (the others are listed in info.skipped_rows).
 
 Checks before any network is trained: the fake-free scores (hamming, masked_hamming) of
 every judged condition and the size of every training set must equal those of the
-logistic result on the same data (config c3c_reference; required at the test stage).
+logistic result on the same data (config supervised_reference; required at the test stage).
 
 Seeds: every network is trained several times (train.seeds, replicates 0, 1, 2), with
 seeds that depend on what it learns and on the replicate, not on the order of the runs.
@@ -48,7 +48,8 @@ result, count the networks already saved, then stop: no network trained, nothing
 Usage:
     python -m experiments.cnn_oracle --config configs/cnn_oracle.yaml --stage dev --until 07:00
 Writes results/cnn_oracle_<config hash>.json at the development stage and
-results/cnn_oracle_<config hash>_test.json at the test stage, which refuses to overwrite it.
+results/cnn_oracle_<config hash>_test.json at the test stage, which refuses to
+overwrite it.
 Exit status 0 when the result is written, 3 when paused.
 """
 
@@ -71,7 +72,7 @@ import torch
 import yaml
 
 import cdpbpc.baselines.cnn as cnn_module
-import experiments.c3c_oracle as c3c
+import experiments.supervised_oracle as supervised
 from cdpbpc.baselines.cnn import (
     CNN,
     VARIANTS,
@@ -84,15 +85,8 @@ from cdpbpc.baselines.cnn import (
 from cdpbpc.counts import image_counts, scantrust_counts
 from cdpbpc.io import STAGES, load_compact, load_scantrust
 from cdpbpc.splits import batch_fold, batch_group_ids, unique_blocks
-from experiments.c3b_two_pass import (
-    _ints,
-    _is,
-    _used,
-    check_freeze_commit,
-    check_indigo_ids,
-    check_scantrust_fakes,
-)
-from experiments.c3c_oracle import (
+from experiments.sanity_checks import _round, codebook_of, git_state
+from experiments.supervised_oracle import (
     FAKE_FREE,
     Cell,
     Condition,
@@ -102,7 +96,14 @@ from experiments.c3c_oracle import (
     evaluate,
     fake_free_scores,
 )
-from experiments.e0_sanity import _round, codebook_of, git_state
+from experiments.two_pass_prediction import (
+    _ints,
+    _is,
+    _used,
+    check_freeze_commit,
+    check_indigo_ids,
+    check_scantrust_fakes,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
@@ -227,7 +228,7 @@ class ModelStore:
 
 
 def attach_indigo_bits(conds: dict, cells: list, pack: Path, stage: str):
-    """The conditions and cells of c3c_oracle.indigo_conditions, with the images attached.
+    """The conditions and cells of supervised_oracle.indigo_conditions, with the images attached.
 
     Each file is read with load_compact at the same stage as its counts; its ids and its
     flips must be those of the counts. Returns (conditions, cells, templates).
@@ -263,7 +264,7 @@ def attach_indigo_bits(conds: dict, cells: list, pack: Path, stage: str):
 
 
 def scantrust_conditions_with_bits(data_dir: Path, cfg: dict, stage: str):
-    """c3c_oracle.scantrust_conditions, with the images of every judged or trained image.
+    """supervised_oracle.scantrust_conditions, with the images of every judged or trained image.
 
     Same logic and same order as the logistic run (a test checks the conditions are
     equal); the images are read with load_scantrust on the same manifest rows and must
@@ -405,7 +406,7 @@ def build(cfg: dict, stage: str):
     """Conditions with images, kept cells, skipped rows and the templates of each condition."""
     data_dir = ROOT / cfg["data_dir"]
     pack = data_dir / "indigo_compact"
-    conds, cells = c3c.indigo_conditions(pack, cfg, stage)
+    conds, cells = supervised.indigo_conditions(pack, cfg, stage)
     conds, cells, itm = attach_indigo_bits(conds, cells, pack, stage)
     sconds, scells, stm = scantrust_conditions_with_bits(data_dir, cfg, stage)
     tables = {n: itm for n in conds} | {n: stm for n in sconds}
@@ -414,7 +415,7 @@ def build(cfg: dict, stage: str):
 
 
 def _training_masks(T: Condition, types, train_ids):
-    """Images trained on, as in c3c_oracle.fit_oracle: templates train_ids, no block E."""
+    """Images trained on, as in supervised_oracle.fit_oracle: templates train_ids, no block E."""
     o = np.isin(T.originals.ids, train_ids) & ~T.no_train
     return o, {t: np.isin(T.fakes[t].ids, train_ids) for t in types}
 
@@ -540,7 +541,7 @@ def run_cell_cnn(
 ):
     """One row and replicate: its networks (shared through memo), measures and losses.
 
-    Returns (result, couples): result has the shape of a row of c3c_oracle with "cnn" in
+    Returns (result, couples): result has the shape of a row of supervised_oracle with "cnn" in
     place of "logistic"; couples, when losses is True, gives for each judged fake type the
     balanced log-loss of the judged originals and fakes, averaged over the parts.
     """
@@ -609,14 +610,14 @@ def run_cell_cnn(
 
 def load_reference(cfg: dict, stage: str) -> dict | None:
     """The logistic result of this stage; required at the test stage."""
-    path = ROOT / cfg["c3c_reference"][stage]
+    path = ROOT / cfg["supervised_reference"][stage]
     if not path.exists():
         if stage == "test":
             raise SystemExit(f"--stage test needs the reference result of the logistic run: {path}")
         print(f"warning: no reference result of the logistic run ({path}); not checked")
         return None
     ref = json.loads(path.read_text())
-    if ref.get("experiment") != "c3c_oracle" or ref.get("stage") != stage:
+    if ref.get("experiment") != "supervised_oracle" or ref.get("stage") != stage:
         raise SystemExit(f"{path.name} is not a {stage} result of the logistic run (reference)")
     return ref
 
@@ -1038,7 +1039,7 @@ def main(argv: list[str] | None = None) -> int:
         log(f"peak memory {peak_memory_mb()} MB")
         return 0
     result.update(run)
-    result["consistency"]["reference"] = cfg["c3c_reference"][args.stage]
+    result["consistency"]["reference"] = cfg["supervised_reference"][args.stage]
     result["seconds"] = round(time.time() - start)
     result["git"] = git_state()
     out.parent.mkdir(exist_ok=True)

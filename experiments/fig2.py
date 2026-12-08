@@ -16,12 +16,12 @@ Scantrust "other session" holds two directions (unique_cdp detectors judged on b
 originals, and the other way round), one counted per template and one per image: they
 get one column each.
 
-No data is read: only the result file of the transfer experiment (c2a_transfer), which
+No data is read: only the result file of the transfer experiment (threshold_transfer), which
 uses originals only. By default it is the one of the current config.
 
 Usage:
     python -m experiments.fig2
-    python -m experiments.fig2 --transfer results/c2a_<hash>.json
+    python -m experiments.fig2 --transfer results/threshold_transfer_<hash>.json
 Writes report/figures/fig2.pdf.
 """
 
@@ -33,15 +33,15 @@ from pathlib import Path
 import numpy as np
 
 from cdpbpc.calibrate import p_miss_band
-from cdpbpc.plotting import C2_SCORE_COLORS, setup
-from experiments.c2a_transfer import FIG_CHANGES, FIG_LABELS
+from cdpbpc.plotting import TRANSFER_SCORE_COLORS, setup
+from experiments.threshold_transfer import FIG_CHANGES, FIG_LABELS
 
 ROOT = Path(__file__).resolve().parents[1]
 SPLIT_LABELS = {"unique_to_batch": "to batch", "batch_to_unique": "to unique"}
 Y_TICKS = [0, 0.01, 0.05, 0.1, 0.2, 0.5, 1.0]
 
 
-def result_path(name: str = "c2a") -> Path:
+def result_path(name: str = "threshold_transfer") -> Path:
     """Result file written by the transfer experiment for its current config."""
     text = (ROOT / "configs" / f"{name}.yaml").read_text()
     return ROOT / "results" / f"{name}_{hashlib.sha1(text.encode()).hexdigest()[:8]}.json"
@@ -49,8 +49,8 @@ def result_path(name: str = "c2a") -> Path:
 
 def load(path: Path) -> dict:
     result = json.loads(path.read_text())
-    if result.get("experiment") != "c2a_transfer":
-        raise SystemExit(f"{path} is not a result of c2a_transfer")
+    if result.get("experiment") != "threshold_transfer":
+        raise SystemExit(f"{path} is not a result of threshold_transfer")
     return result
 
 
@@ -182,7 +182,7 @@ def plot_fig2(result: dict, path: Path) -> None:
                 i + off + rng.uniform(-0.08, 0.08, len(v)),
                 v,
                 s=6,
-                color=C2_SCORE_COLORS[k],
+                color=TRANSFER_SCORE_COLORS[k],
                 alpha=0.7,
                 lw=0,
                 marker=marker,
@@ -197,7 +197,7 @@ def plot_fig2(result: dict, path: Path) -> None:
                 r["mean"],
                 yerr=[[r["mean"] - r["q10"]], [r["q90"] - r["mean"]]],
                 fmt=marker,
-                color=C2_SCORE_COLORS[k],
+                color=TRANSFER_SCORE_COLORS[k],
                 ms=3,
                 lw=1,
                 capsize=0,
@@ -216,7 +216,7 @@ def plot_fig2(result: dict, path: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Fig. 2 from the transfer result file")
-    parser.add_argument("--transfer", type=Path, help="c2a_transfer result")
+    parser.add_argument("--transfer", type=Path, help="threshold_transfer result")
     parser.add_argument("--out", type=Path, default=ROOT / "report" / "figures" / "fig2.pdf")
     args = parser.parse_args(argv)
     path = args.transfer or result_path()

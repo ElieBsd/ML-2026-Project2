@@ -14,7 +14,7 @@ from experiments import report_numbers as rn
 
 
 def _pair(group, k, n, recal=None, per_template=False):
-    """c2a-like pair: k of n originals rejected by both scores at 5 %."""
+    """Transfer-like pair: k of n originals rejected by both scores at 5 %."""
     rate = round(k / n, 5)
     p = {
         "group": group,
@@ -37,7 +37,7 @@ def _pair(group, k, n, recal=None, per_template=False):
 
 def _c2a():
     return {
-        "experiment": "c2a_transfer",
+        "experiment": "threshold_transfer",
         "git": "abcdef0123",
         "config": {"seed": 0},
         "changes": {
@@ -66,7 +66,7 @@ def _c2b():
         "targets": [_target("session_1", 777, 829), _target("session_2", 835, 835)],
     }
     return {
-        "experiment": "c2b_session",
+        "experiment": "session_change",
         "git": "1234567",
         "config": {"seed": 0},
         "indigo": {"HPI76_session0": ref},
@@ -92,7 +92,7 @@ def _fakes():
     }
     scores = {s: {"auc": 0.99, "alpha_0.05": r} for s in rn.FAKES_SCORES}
     return {
-        "experiment": "c2a_fakes",
+        "experiment": "threshold_transfer_fakes",
         "stage": "test",
         "git": "d9b576a",
         "config": {"seed": 0},
@@ -129,7 +129,7 @@ def _c1a():
         for part, v in (("template", 0.24847), ("print", 0.3056), ("capture", 0.44594))
     }
     return {
-        "experiment": "c1a_noise",
+        "experiment": "noise_sources",
         "git": "689db01aaaa",
         "config": {"seed": 0},
         "indigo": {
@@ -176,7 +176,7 @@ def _c1a():
 
 def _noframe():
     return {
-        "experiment": "c1a_noframe",
+        "experiment": "noise_sources_no_frame",
         "git": "abcdef0aaaa",
         "config": {"seed": 0},
         "scantrust": {
@@ -215,7 +215,7 @@ def _c1b():
         "ceiling": {"logloss": 0.19803, "logloss_ci": [0.19675, 0.19937], "gain_vs_3x3": 0.17978},
     }
     return {
-        "experiment": "c1b_context",
+        "experiment": "flip_models",
         "git": "444a17abbbb",
         "config": {"seed": 0},
         "indigo": {
@@ -295,7 +295,7 @@ def test_recal_table_flags_batch_band():
 
 
 def test_recal_table_splits_mixed_change():
-    c2a = {
+    threshold_transfer = {
         "changes": {
             "scantrust_session": {
                 "pairs": [
@@ -305,7 +305,7 @@ def test_recal_table_splits_mixed_change():
             }
         }
     }
-    lines = rn.recal_table(c2a)
+    lines = rn.recal_table(threshold_transfer)
     to_batch = [line for line in lines if "to_batch" in line]
     to_unique = [line for line in lines if "to_unique" in line]
     assert len(to_batch) == len(to_unique) == len(rn.TRANSFER_SCORES)
@@ -418,20 +418,20 @@ def test_result_file_by_config_content_when_only_comments_changed(tmp_path, monk
     monkeypatch.setattr(rn, "CONFIGS", cfg)
     result = {**_c1a(), "config": {"seed": 0, "data_dir": "dataset"}}
     old = _write_config_and_result(
-        cfg, res, "c1a", "# new comment\nseed: 0\ndata_dir: dataset\n", result, "0123abcd"
+        cfg, res, "noise_sources", "# new comment\nseed: 0\ndata_dir: dataset\n", result, "0123abcd"
     )
-    assert rn.result_file("c1a", [res]) == old
+    assert rn.result_file("noise_sources", [res]) == old
     # another content, or another experiment with the same prefix, is never taken
-    (cfg / "c1a.yaml").write_text("seed: 1\ndata_dir: dataset\n")
-    assert rn.result_file("c1a", [res]) is None
-    (cfg / "c2a.yaml").write_text("seed: 0\n")
-    (res / "c2a_fakes_0123abcd.json").write_text(json.dumps({"config": {"seed": 0}}))
-    assert rn.result_file("c2a", [res]) is None
+    (cfg / "noise_sources.yaml").write_text("seed: 1\ndata_dir: dataset\n")
+    assert rn.result_file("noise_sources", [res]) is None
+    (cfg / "threshold_transfer.yaml").write_text("seed: 0\n")
+    (res / "threshold_transfer_fakes_0123abcd.json").write_text(json.dumps({"config": {"seed": 0}}))
+    assert rn.result_file("threshold_transfer", [res]) is None
 
 
 def test_result_file_without_config_is_not_found(tmp_path, monkeypatch):
     monkeypatch.setattr(rn, "CONFIGS", tmp_path)
-    assert rn.result_file("c1b", [tmp_path]) is None
+    assert rn.result_file("flip_models", [tmp_path]) is None
 
 
 # ----------------------------------------------------------------------------- files
@@ -450,13 +450,13 @@ def test_result_file_by_config_hash(tmp_path, monkeypatch):
     cfg, res = tmp_path / "configs", tmp_path / "results"
     cfg.mkdir(), res.mkdir()
     monkeypatch.setattr(rn, "CONFIGS", cfg)
-    p = _write_result(cfg, res, "c2b", _c2b())
-    assert rn.result_file("c2b", [tmp_path, res]) == p
-    assert rn.result_file("c2b", [res], test=True) is None
+    p = _write_result(cfg, res, "session_change", _c2b())
+    assert rn.result_file("session_change", [tmp_path, res]) == p
+    assert rn.result_file("session_change", [res], test=True) is None
     with pytest.raises(SystemExit):
-        rn.load(p, "c2a_transfer")
+        rn.load(p, "threshold_transfer")
     with pytest.raises(SystemExit):
-        rn.load(p, "c2b_session", stage="test")
+        rn.load(p, "session_change", stage="test")
 
 
 def test_seed_rows_flag_missing(tmp_path):
@@ -473,12 +473,12 @@ def test_main_writes_every_section(tmp_path, monkeypatch, capsys):
     cfg, res = tmp_path / "configs", tmp_path / "results"
     cfg.mkdir(), res.mkdir()
     monkeypatch.setattr(rn, "CONFIGS", cfg)
-    _write_result(cfg, res, "c2a", _c2a())
-    _write_result(cfg, res, "c2b", _c2b())
-    _write_result(cfg, res, "c2a_fakes", _fakes(), test=True)
-    _write_result(cfg, res, "c1a", _c1a())
-    _write_result(cfg, res, "c1a_noframe", _noframe())
-    _write_result(cfg, res, "c1b", _c1b())
+    _write_result(cfg, res, "threshold_transfer", _c2a())
+    _write_result(cfg, res, "session_change", _c2b())
+    _write_result(cfg, res, "threshold_transfer_fakes", _fakes(), test=True)
+    _write_result(cfg, res, "noise_sources", _c1a())
+    _write_result(cfg, res, "noise_sources_no_frame", _noframe())
+    _write_result(cfg, res, "flip_models", _c1b())
     out = tmp_path / "numbers.md"
     assert rn.main(["--results", str(res), "--out", str(out)]) == 0
     text = out.read_text()
@@ -504,13 +504,15 @@ def test_main_skips_missing_results(tmp_path, monkeypatch, capsys):
     cfg, res = tmp_path / "configs", tmp_path / "results"
     cfg.mkdir(), res.mkdir()
     monkeypatch.setattr(rn, "CONFIGS", cfg)
-    _write_result(cfg, res, "c2b", _c2b())
-    (cfg / "c2a.yaml").write_text("x: 1\n")
-    (cfg / "c2a_fakes.yaml").write_text("x: 2\n")
+    _write_result(cfg, res, "session_change", _c2b())
+    (cfg / "threshold_transfer.yaml").write_text("x: 1\n")
+    (cfg / "threshold_transfer_fakes.yaml").write_text("x: 2\n")
     out = tmp_path / "numbers.md"
     rn.main(["--results", str(res), "--out", str(out)])
     text = out.read_text()
-    assert text.count("NOT FOUND") == 5  # c2a, c2a_fakes; no config for c1a, c1a_noframe, c1b
+    # not found: threshold_transfer, threshold_transfer_fakes; no config for noise_sources,
+    # noise_sources_no_frame, flip_models
+    assert text.count("NOT FOUND") == 5
     assert "another session" in text and "## Every pair" not in text
     assert "Flip models with a larger context" not in text
     assert "not found" in capsys.readouterr().out

@@ -14,7 +14,7 @@ def _noise():
     decomposition = {"template": {"value": 0.2}, "print": part, "capture": {"value": 0.5}}
     rho = {"rho_ci": [0.18, 0.22]}
     return {
-        "experiment": "c1a_noise",
+        "experiment": "noise_sources",
         "data": "originals and templates only",
         "git": "abc",
         "indigo": {
@@ -32,7 +32,7 @@ def _models():
     model = {"logloss": 0.3, "logloss_ci": [0.29, 0.31]}
     tests = {name: model for name, _ in fig1.MODELS}
     return {
-        "experiment": "c1b_context",
+        "experiment": "flip_models",
         "data": "originals and templates only",
         "git": "abc",
         "indigo": {"tests": {"test": tests}},
@@ -60,12 +60,12 @@ def test_main_draws_the_figure_from_the_two_results(tmp_path, monkeypatch):
 def test_a_result_of_another_experiment_is_refused(tmp_path):
     path = tmp_path / "models.json"
     path.write_text(json.dumps(_models()))
-    with pytest.raises(SystemExit, match="not a result of c1a_noise"):
-        fig1.load(path, "c1a_noise")
+    with pytest.raises(SystemExit, match="not a result of noise_sources"):
+        fig1.load(path, "noise_sources")
 
 
 def test_default_inputs_follow_the_current_configs():
-    for name in ("c1a", "c1b"):
+    for name in ("noise_sources", "flip_models"):
         path = fig1.result_path(name)
         assert path.parent == fig1.ROOT / "results"
         assert path.name.startswith(f"{name}_") and len(path.stem) == len(name) + 9

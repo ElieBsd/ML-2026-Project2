@@ -15,17 +15,17 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the experiments package
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # synthetic data of the logistic tests
 
-from test_c3c_oracle import IndigoPack, ScantrustWorld, _codebook, _fake_q
+from test_supervised_oracle import IndigoPack, ScantrustWorld, _codebook, _fake_q
 
-import experiments.c3c_oracle as c3c
+import experiments.supervised_oracle as supervised
 from cdpbpc.baselines.cnn import CNN, VARIANTS, cnn_scores, n_params, train_cnn
 from cdpbpc.counts import image_counts
 from cdpbpc.io import scantrust_stage_rows
 from cdpbpc.patterns import interior, pattern_index
 from experiments import cnn_oracle
-from experiments.c3c_oracle import Cell, Condition, Images, evaluate
 from experiments.cnn_oracle import ImagesWithBits, Templates
-from experiments.e0_sanity import _round
+from experiments.sanity_checks import _round
+from experiments.supervised_oracle import Cell, Condition, Images, evaluate
 
 ROOT = Path(__file__).resolve().parents[1]
 SIDE = 28  # synthetic images: 26 x 26 interior symbols
@@ -154,9 +154,9 @@ def _cfg(tmp_path, **extra):
         },
         "train": dict(TRAIN),
         "selection": {"criterion": "balanced_log_loss", "relation": "same", "tie": 0.0001},
-        "c3c_reference": {
-            "dev": str(tmp_path / "ref" / "c3c_dev.json"),
-            "test": str(tmp_path / "ref" / "c3c_test.json"),
+        "supervised_reference": {
+            "dev": str(tmp_path / "ref" / "supervised_oracle_dev.json"),
+            "test": str(tmp_path / "ref" / "supervised_oracle_test.json"),
         },
         "freeze_commit": None,
         **extra,
@@ -172,12 +172,12 @@ def _patch(monkeypatch, pack=None, world=None):
     for name in ("load_compact", "load_scantrust", "scantrust_counts"):
         monkeypatch.setattr(cnn_oracle, name, refuse)
     for name in ("indigo_counts", "scantrust_counts"):
-        monkeypatch.setattr(c3c, name, refuse)
+        monkeypatch.setattr(supervised, name, refuse)
     if pack is not None:
-        monkeypatch.setattr(c3c, "indigo_counts", pack.indigo_counts)
+        monkeypatch.setattr(supervised, "indigo_counts", pack.indigo_counts)
         monkeypatch.setattr(cnn_oracle, "load_compact", pack.load_compact)
     if world is not None:
-        monkeypatch.setattr(c3c, "scantrust_counts", world.scantrust_counts)
+        monkeypatch.setattr(supervised, "scantrust_counts", world.scantrust_counts)
         monkeypatch.setattr(cnn_oracle, "scantrust_counts", world.scantrust_counts)
         monkeypatch.setattr(cnn_oracle, "load_scantrust", world.load_scantrust)
 
@@ -191,18 +191,18 @@ def _no_training(monkeypatch):
 
 def _reference(tmp_path, cfg, stage):
     """Result of the logistic run on the same synthetic data (patched loaders), as JSON."""
-    conds, cells = c3c.indigo_conditions(Path("nowhere"), cfg, stage)
-    sconds, scells = c3c.scantrust_conditions(Path("nowhere"), cfg, stage)
-    res = c3c.run_cells(
+    conds, cells = supervised.indigo_conditions(Path("nowhere"), cfg, stage)
+    sconds, scells = supervised.scantrust_conditions(Path("nowhere"), cfg, stage)
+    res = supervised.run_cells(
         conds | sconds,
         cells + scells,
         {**cfg, "Cs": [1.0], "n_splits": 3},
         np.random.default_rng(1),
         lambda msg: None,
     )
-    path = Path(cfg["c3c_reference"][stage])
+    path = Path(cfg["supervised_reference"][stage])
     path.parent.mkdir(parents=True, exist_ok=True)
-    ref = {"experiment": "c3c_oracle", "stage": stage, "conditions": res}
+    ref = {"experiment": "supervised_oracle", "stage": stage, "conditions": res}
     path.write_text(json.dumps(_round(ref, 5)))
     return path
 
@@ -212,7 +212,7 @@ def _reference(tmp_path, cfg, stage):
 
 def test_config_copies_the_conditions_of_the_logistic_run():
     mine = yaml.safe_load((ROOT / "configs" / "cnn_oracle.yaml").read_text())
-    theirs = yaml.safe_load((ROOT / "configs" / "c3c.yaml").read_text())
+    theirs = yaml.safe_load((ROOT / "configs" / "supervised_oracle.yaml").read_text())
     for key in ("indigo", "scantrust", "seed", "n_boot", "mu", "data_dir"):
         assert mine[key] == theirs[key], key
     assert mine["model"]["chosen"] is None or mine["model"]["chosen"] in mine["model"]["variants"]
@@ -274,7 +274,7 @@ def test_indigo_images_must_match_the_counts(monkeypatch):
     pack = IndigoPackWithBits(0)
     _patch(monkeypatch, pack=pack)
     cfg = _cfg(Path("x"))
-    conds, cells = c3c.indigo_conditions(Path("nowhere"), cfg, "dev")
+    conds, cells = supervised.indigo_conditions(Path("nowhere"), cfg, "dev")
     good = pack.load_compact
 
     def shifted(path, *, stage):
@@ -306,7 +306,7 @@ def test_indigo_images_are_read_at_the_stage_and_attached(monkeypatch, stage):
     pack = IndigoPackWithBits(1)
     _patch(monkeypatch, pack=pack)
     cfg = _cfg(Path("x"))
-    conds, cells = c3c.indigo_conditions(Path("nowhere"), cfg, stage)
+    conds, cells = supervised.indigo_conditions(Path("nowhere"), cfg, stage)
     new, cells2, tm = cnn_oracle.attach_indigo_bits(conds, cells, Path("nowhere"), stage)
     assert {s for _, _, s in pack.calls} == {stage}
     assert len(cells2) == len(cells)
@@ -334,7 +334,7 @@ def test_scantrust_conditions_are_those_of_the_logistic_run(monkeypatch, stage):
     _patch(monkeypatch, world=world)
     cfg = _cfg(Path("x"))
     mine, cells, tm = cnn_oracle.scantrust_conditions_with_bits(Path("nowhere"), cfg, stage)
-    theirs, tcells = c3c.scantrust_conditions(Path("nowhere"), cfg, stage)
+    theirs, tcells = supervised.scantrust_conditions(Path("nowhere"), cfg, stage)
     assert world.image_calls == [stage]
     assert set(mine) == set(theirs)
     for name, a in mine.items():
@@ -385,7 +385,7 @@ def test_development_refuses_loaders_that_leak_test_fakes(monkeypatch):
     # counts that respect the stage, images that do not
     _patch(monkeypatch, pack=IndigoPackWithBits(4, leak_images=True))
     cfg = _cfg(Path("x"))
-    conds, cells = c3c.indigo_conditions(Path("nowhere"), cfg, "dev")
+    conds, cells = supervised.indigo_conditions(Path("nowhere"), cfg, "dev")
     with pytest.raises(RuntimeError, match="development stage"):
         cnn_oracle.attach_indigo_bits(conds, cells, Path("nowhere"), "dev")
     # Scantrust counts that ignore the stage
@@ -445,7 +445,7 @@ def test_training_images_are_those_of_the_logistic(monkeypatch, stage):
         for k in range(len(cell.judged.parts)):
             tr = np.sort(np.asarray(T.train_ids(k)))
             imgs, y, summary = cnn_oracle.training_set(T, cell.types, tr)
-            fit = c3c.fit_oracle(T, cell.types, tr, lcfg)
+            fit = supervised.fit_oracle(T, cell.types, tr, lcfg)
             for key in ("train_templates", "n_templates", "n_originals", "n_fakes"):
                 assert summary[key] == fit[key], (cell.row, key)
             # the same images, originals first, as fit_oracle
@@ -500,7 +500,7 @@ def test_cells_judge_and_threshold_like_the_logistic(monkeypatch):
         mine, _ = cnn_oracle.run_cell_cnn(
             cell, cfg, {}, np.random.default_rng(0), "S8", [8, 16, 32], tables
         )
-        theirs = c3c.run_cell(cell, lcfg, {}, np.random.default_rng(0))
+        theirs = supervised.run_cell(cell, lcfg, {}, np.random.default_rng(0))
         assert mine["parts"] == theirs["parts"]
         for key in ("trained_on", "training_types", "relation"):
             assert mine[key] == theirs[key]
@@ -605,12 +605,14 @@ def test_the_reference_is_required_at_the_test_stage(tmp_path):
     with pytest.raises(SystemExit, match="reference"):
         cnn_oracle.load_reference(cfg, "test")
     assert cnn_oracle.load_reference(cfg, "dev") is None  # development: a warning only
-    p = Path(cfg["c3c_reference"]["test"])
+    p = Path(cfg["supervised_reference"]["test"])
     p.parent.mkdir(parents=True)
-    p.write_text(json.dumps({"experiment": "c3c_oracle", "stage": "dev", "conditions": {}}))
+    p.write_text(json.dumps({"experiment": "supervised_oracle", "stage": "dev", "conditions": {}}))
     with pytest.raises(SystemExit, match="reference"):
         cnn_oracle.load_reference(cfg, "test")
-    p.write_text(json.dumps({"experiment": "p1_vote", "stage": "test", "conditions": {}}))
+    p.write_text(
+        json.dumps({"experiment": "averaging_likelihood_ratio", "stage": "test", "conditions": {}})
+    )
     with pytest.raises(SystemExit, match="reference"):
         cnn_oracle.load_reference(cfg, "test")
 
@@ -717,7 +719,7 @@ def _no_data(monkeypatch):
     for name in ("load_compact", "load_scantrust", "scantrust_counts", "build", "run_all"):
         monkeypatch.setattr(cnn_oracle, name, refuse)
     for name in ("indigo_counts", "scantrust_counts"):
-        monkeypatch.setattr(c3c, name, refuse)
+        monkeypatch.setattr(supervised, name, refuse)
     _no_training(monkeypatch)
 
 
