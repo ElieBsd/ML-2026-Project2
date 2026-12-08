@@ -36,7 +36,8 @@ def _indigo(keys, value):
 
 def _results():
     scores = [k for k, _ in table1.SCORES]
-    masks = [k for k, _ in table1.MASKS]
+    masks = [k for k, _ in table1.MASKS + table1.MASK_CONTROLS]
+    batch_attacks = (*table1.ATTACKS, table1.NOT_SHOWN_ATTACK)
     detection = {
         "experiment": "fake_free_detection",
         "stage": "test",
@@ -46,6 +47,14 @@ def _results():
             "attacks": {
                 a: {k: {A: {"conformal": _tpl(0.5)}} for k in scores} for a in table1.ATTACKS
             }
+            | {table1.NOT_SHOWN_ATTACK: {k: {A: {"conformal": _tpl(0.0)}} for k in scores}}
+        },
+        "scantrust_unique": {
+            "n_seeds": 20,
+            "attacks": {
+                a: {k: {A: {"p_fa_mean": 0.01 * i}} for i, k in enumerate(scores)}
+                for a in ("otsu", "deep")
+            },
         },
     }
     context_mask = {
@@ -60,14 +69,15 @@ def _results():
         "stage": "test",
         "git": "abc",
         "scantrust_batch": {
-            "attacks": {a: {"lrt_vote": {A: {"conformal": _tpl(0.04)}}} for a in table1.ATTACKS}
+            "attacks": {a: {"lrt_vote": {A: {"conformal": _tpl(0.04)}}} for a in batch_attacks}
         },
     }
-    mh = {"single": {A: _img(0.6)}, "min3": {A: _img(0.003)}}
+    mh = {"single": {A: _img(0.6)}, "pooled": {A: _img(0.5)}, "min3": {A: _img(0.003)}}
     best_of_three = {
         "experiment": "best_of_three",
         "stage": "test",
         "git": "abc",
+        "config": {"captures": [1, 2, 3]},
         "indigo_mobile": {ph: {"results": {"masked_hamming": mh}} for ph in table1.PHONES},
     }
 
@@ -109,13 +119,17 @@ def _results():
     batch["unique V_U (all attacks)"] = {
         "logistic": logistic(table1.ATTACKS, 0.7),
         "logistic_by_C": by_c,
-        "models": [{"C": 10.0}, {"C": 10.0}],
+        "models": [{"C": 10.0}, {"C": 10.0}],  # one entry per judged part, one model
     }
     conditions["batch"] = {"oracle": batch}
+    for p in table1.PRINTERS:  # C = 100 for every scanner model but one
+        for row, trained in conditions[f"scanner {p}"]["oracle"].items():
+            trained["models"] = [{"C": 1.0 if (p, row) == ("HPI76", "all") else 100.0}] * 2
     oracle = {
         "experiment": "supervised_oracle",
         "stage": "test",
         "git": "abc",
+        "config": {"Cs": [0.001, 0.01, 0.1, 1.0, 10.0, 100.0], "n_splits": 5},
         "conditions": conditions,
     }
     return {
@@ -171,9 +185,49 @@ def test_extension_rows_fill_only_their_columns():
             *(_results()[k] for k in ("likelihood_ratio", "best_of_three", "context_mask"))
         )
     )
+    best, pooled = (label for _, label in table1.THREE_CAPTURES[::-1])
     assert set(rows["likelihood ratio, averaging attacker"]) == set(table1.ATTACKS)
-    assert set(rows["masked Hamming, best of three captures"]) == {"iPhone", "Samsung"}
-    assert rows["masked Hamming, best of three captures"]["Samsung"].p_fa == (0.003,)
+    assert set(rows[best]) == {"iPhone", "Samsung"}
+    assert rows[best]["Samsung"].p_fa == (0.003,)
+    assert rows[pooled]["Samsung"].p_fa == (0.5,)  # the rule of the thesis, not one capture
+    assert "thesis rule" in pooled
+
+
+def test_twelve_rows_and_the_two_mask_controls_in_the_note():
+    blocks, facts = table1.build(_results())
+    labels = [label for _, rows in blocks for label, _ in rows]
+    assert len(labels) == 11  # 12 with the CNN row
+    assert not any("one capture" in label or "same positions" in label for label in labels)
+    tex = table1.render(blocks, facts, {})
+    # context-mask results: 0.1, plus the fake index / 100 on the scanner (0 to 3)
+    assert r"$3\times3$ context (10.0, 10.0, 10.0--13.0, 10.0--13.0, 70.0, 70.0)" in tex
+    assert "plain Hamming distance (10.0, 10.0" in tex
+
+
+def test_note_gives_what_the_columns_leave_out():
+    blocks, facts = table1.build(_results())
+    tex = table1.render(blocks, facts, {})
+    assert "plain otsu attack of Scantrust batch, rejected by the Hamming distance (0.0)" in tex
+    assert "accepted by the likelihood ratio (4.0 [-6.0, 14.0])" in tex
+    # unique: scores are 0.00, 0.01, ..., 0.04 for the five scores of the table
+    assert "no score without fakes accepts more than 4.0" in tex and "over 20 draws" in tex
+    assert "2 attacks" in tex
+
+
+def test_note_gives_the_c_of_every_logistic_model():
+    c = table1.logistic_c(_results()["oracle"])
+    assert c["scanner_at_edge"] == (9, 10)  # each model once, not once per judged part
+    assert c["range"] == (1.0, 100.0) and c["n_splits"] == 5
+    tex = table1.render(*table1.build(_results()), {})
+    assert "5-fold cross-validation grouped by template" in tex
+    assert "for 9 of the 10 scanner models" in tex
+
+
+def test_note_gives_the_widest_scanner_interval():
+    blocks, facts = table1.build(_results())
+    # every image cell has an interval of p_fa +- 0.01; at p_fa = 0 it is [0, 0.01]
+    assert facts["scanner_width"] == pytest.approx(0.02)
+    assert "the widest 2.0 points wide" in table1.render(blocks, facts, {})
 
 
 def test_bold_marks_the_lowest_rate_without_fakes_never_the_oracle():

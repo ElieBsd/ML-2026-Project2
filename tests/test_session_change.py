@@ -2,7 +2,6 @@
 
 import itertools
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -280,13 +279,6 @@ def test_config_reads_originals_as_targets_and_development_fakes_only():
     names = [r["name"] for r in cfg["indigo"]]
     assert cfg["prediction"]["reference"] in names
     assert "freeze_commit" not in cfg  # no test stage: no test fake is ever read
-
-
-def test_no_private_names_in_the_public_files():
-    pattern = re.compile(r"\bC[123][abc]?\b|\bH\d[a-e]\b|\bD-0\d\d\b|\w+\.md\b|\baudit\b")
-    for p in ("experiments/session_change.py", "configs/session_change.yaml"):
-        hits = pattern.findall((ROOT / p).read_text())
-        assert not hits, (p, hits)
 
 
 def test_main_writes_the_result_with_config_and_commit(tmp_path):

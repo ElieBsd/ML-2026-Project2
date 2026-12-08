@@ -1,11 +1,20 @@
 """Sanity checks: facts about the data, redone with the project code.
 
-Scantrust: identity of the templates of the two datasets (N1), the otsu / deep duplicate
-of batch_cdp (N2), flip rates, shape of the codebook (N8), session shift (N3), sheet
-effect (N4), design effect of the fakes (N7).
-Indigo: inventory of the compact pack, flip rate per file (F7), page structure (F1), link
-between the phone originals and print run 1 (F2), error rate of the attacker's estimated
-templates, tail of the masked Hamming distance of phone originals (F5).
+Each check is written in the JSON under a short key:
+Scantrust
+  N1  batch template k is unique template 3500 + k, and no unique template repeats;
+  N2  the copy/deep and copy/otsu folders of batch_cdp hold the same scans;
+  N3  shift of the originals between the two sessions (unique versus batch);
+  N4  sheet effect on the batch originals;
+  N7  the fakes of one batch template are alike (design effect);
+  N8  shape of the codebook (flip probability of the 512 patterns).
+Indigo
+  F1  the template effect of the flip rate follows the position on the page of 144;
+  F2  the phone originals share more reproducible flips with print run 1;
+  F5  tail of the masked Hamming distance of the phone originals;
+  F7  flip rate of each file of the compact pack.
+The script also gives the flip rates of Scantrust, the inventory of the compact pack and
+the error rate of the templates estimated by the attacker.
 
 Only stage "dev" data are read: all originals and templates, and the fakes of batch
 group 0, of unique templates 3551..4000 and of Indigo templates 1..288.

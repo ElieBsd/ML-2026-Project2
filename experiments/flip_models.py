@@ -5,11 +5,12 @@ templates and judged by their log-loss on reads of other templates: constant rat
 table (the BPC codebook), back-off tables with 13, 21 and 25 bits, ring logistic,
 boosted trees on the 5x5 and 7x7 windows; and the per-position ceiling, which predicts
 each read from the other prints of the same template. Every hyperparameter is chosen on
-validation templates. Measures on the test templates: log-loss per
-symbol read, predicted disagreement between two reads, remaining reproducible share
-rho_left, calibration; 95 % intervals from a bootstrap on templates.
+validation templates, except the smoothing of the per-position ceiling on Scantrust
+batch_cdp, chosen on the other half of the test templates. Measures on the test templates:
+log-loss per symbol read, predicted disagreement between two reads, remaining reproducible
+share rho_left, calibration; 95 % intervals from a bootstrap on templates.
 
-Indigo: scanner HPI55, session 1, 10 print runs. Train on templates 433-1440, validate
+Indigo: printer HPI55, scanned, session 1, 10 print runs. Train on templates 433-1440, validate
 on 289-432, test on 1-288; transfer lines on HPI76 and on the other HPI55 sessions.
 Scantrust: train on unique originals 1-3000, validate on 3001-3500, test on unique
 4001-5000 (same session) and on the 50 batch templates x 50 prints (other session).

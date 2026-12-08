@@ -69,7 +69,7 @@ from experiments.two_pass_prediction import _ints, _is, _used, check_scantrust_f
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
-STAGE = "dev"  # originals are free; the loaders cut every fake of a test template
+STAGE = "dev"  # originals may be read at any stage; the loaders cut every fake of a test template
 
 
 # ----------------------------------------------------------------------------- data

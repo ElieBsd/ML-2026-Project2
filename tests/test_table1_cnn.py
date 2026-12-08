@@ -18,18 +18,22 @@ A = table1.ALPHA
 SEED_POISON = 0.999  # every per-seed value: the table must never show it
 
 
-def _cnn(oracle: dict) -> dict:
+def _cnn(oracle: dict, chance: tuple = ()) -> dict:
     """CNN result shaped like the oracle result: same cells, key "cnn", 0.002 above.
 
     "cnn" holds the summary over seeds; "cnn_by_seed" holds per-seed values set to
-    SEED_POISON.
+    SEED_POISON. Each row has 3 networks, listed twice (once per judged part); those of
+    the conditions in chance end at a validation loss of ln 2, the others at 0.01.
     """
     cnn = copy.deepcopy(oracle)
     cnn["experiment"] = "cnn_oracle"
-    for cond in cnn["conditions"].values():
+    seed = 0
+    for name, cond in cnn["conditions"].items():
         for row in cond["oracle"].values():
             row.pop("logistic_by_C", None)
-            row.pop("models", None)
+            loss = 0.6931 if name in chance else 0.01
+            row["models"] = [{"seed": seed + k, "val_loss": loss} for k in range(3)] * 2
+            seed += 3
             by_fake = row.pop("logistic")
             by_seed = copy.deepcopy(by_fake)
             for fk, res in by_fake.items():
@@ -43,9 +47,9 @@ def _cnn(oracle: dict) -> dict:
     return cnn
 
 
-def _with_cnn() -> dict:
+def _with_cnn(chance: tuple = ()) -> dict:
     results = _results()
-    results["cnn"] = _cnn(results["oracle"])
+    results["cnn"] = _cnn(results["oracle"], chance)
     return results
 
 
@@ -81,13 +85,31 @@ def test_scanner_columns_give_the_range_of_the_medians():
     assert same["scanner_same"].seeds is None and same["scanner_same"].ci is None
 
 
-def test_build_adds_two_cnn_rows_only_when_the_result_exists():
+def test_build_adds_the_cnn_same_condition_row_only_when_the_result_exists():
     blocks, _ = table1.build(_results())
     labels = [label for label, _ in blocks[2][1]]
     assert not any(label.startswith("CNN") for label in labels)
     blocks, _ = table1.build(_with_cnn())
     labels = [label for label, _ in blocks[2][1]]
-    assert labels[2:] == ["CNN, same condition", r"CNN, other condition$^\S$"]
+    assert labels[2:] == ["CNN, same condition"]
+
+
+def test_cells_where_every_network_stayed_at_chance_are_marked():
+    phones = tuple(f"mobile {ph}" for ph in table1.PHONES)
+    blocks, facts = table1.build(_with_cnn(chance=(*phones, "scanner HPI55")))
+    cells = dict(blocks[2][1])["CNN, same condition"]
+    assert cells["iPhone"].failed and cells["Samsung"].failed
+    # scanner range over two printers: one of them learned, so the range is not marked
+    assert not cells["scanner_same"].failed
+    assert not cells["otsu+unsharp"].failed
+    logistic = dict(blocks[2][1])["logistic, same condition"]
+    assert not any(c.failed for c in logistic.values())
+    # networks counted once each: 4 phone rows share 4 x 3 seeds here, 5 scanner rows
+    assert facts["cnn_networks"] == (4 * 3 + 5 * 3, 4 * 3 + 10 * 3 + 4 * 3)
+    tex = table1.render(blocks, facts, {})
+    cnn_line = next(line for line in tex.splitlines() if line.strip().startswith("CNN"))
+    assert cnn_line.count("$^{*}$") == 2
+    assert "No seed left chance level" in tex and "27 of the 54 networks" in tex
 
 
 def test_bold_is_unchanged_by_the_cnn_rows():
@@ -96,7 +118,7 @@ def test_bold_is_unchanged_by_the_cnn_rows():
     assert table1.best_fake_free(with_cnn[:2]) == table1.best_fake_free(without[:2])
     tex = table1.render(with_cnn, by_c, {"x.json": "abc"})
     cnn_lines = [line for line in tex.splitlines() if line.strip().startswith("CNN")]
-    assert len(cnn_lines) == 2 and all(r"\textbf" not in line for line in cnn_lines)
+    assert len(cnn_lines) == 1 and all(r"\textbf" not in line for line in cnn_lines)
 
 
 def test_cnn_cell_shows_the_seed_ranges_in_brackets():

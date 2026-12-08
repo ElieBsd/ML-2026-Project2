@@ -25,6 +25,43 @@
 \newcommand{\Pfa}{P_{\mathrm{fa}}}
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
+% Page budget. Each block of body text sits between "% budget: <block> <words>" and
+% "% end budget: <block>"; scripts/check_report_budget.py counts the words of each block.
+% Text not written yet is held by \reserved{<words>}{<what goes there>}: grey lines, as
+% many as that text will fill, so the page count already includes it. Words per line
+% measured on the written text of the results (316 words on 31 lines), rounded down.
+\newcommand{\wordsperline}{10}
+\newcount\reservedcount
+\newcommand{\reservedlines}[2]{%
+  \par\setbox0=\vbox{\hsize=\linewidth\noindent\colorbox{gray!30}{%
+    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\footnotesize\itshape #2}}}%
+  \reservedcount=\numexpr #1-\fpeval{ceil((\the\ht0+\the\dp0)/\the\baselineskip)}\relax
+  \noindent\box0\par
+  \loop\ifnum\reservedcount>0
+    \noindent\textcolor{gray!15}{\rule[-0.25\baselineskip]{\linewidth}{0.95\baselineskip}}\par
+    \advance\reservedcount by -1
+  \repeat}
+\newcommand{\reserved}[2]{%
+  \reservedlines{\fpeval{ceil(#1/\wordsperline)}}{Reserved, #1 words. #2}}
+
+% Page limit: the body (title to discussion) must end by page 4. The check runs in the
+% same compilation (a mark is set where the body ends and read when its page is shipped
+% out), so it never reports the page of an earlier run. The label is for the budget script.
+\newcommand{\bodypagelimit}{4}
+\NewMarkClass{bodyend}
+\gdef\bodyendpage{0}
+\AddToHook{shipout/before}{%
+  \ifnum\bodyendpage=0
+    \edef\bodyendmark{\LastMark{bodyend}}%
+    \ifx\bodyendmark\empty\else\xdef\bodyendpage{\the\value{page}}\fi
+  \fi}
+\AddToHook{enddocument/afterlastpage}{%
+  \typeout{Body of the report ends on page \bodyendpage\space(limit: page \bodypagelimit).}%
+  \ifnum\bodyendpage>\bodypagelimit\relax
+    \PackageError{report}{The body of the report ends on page \bodyendpage, after page
+      \bodypagelimit}{Cut text until the body ends by page \bodypagelimit.}%
+  \fi}
+
 \begin{document}
 \title{Beyond \texorpdfstring{$3\times3$}{3x3}: auditing the binary pattern channel for copy detection patterns across prints, sessions and attacks}
 
@@ -36,38 +73,47 @@
 \maketitle
 
 \begin{abstract}
-  \todo{write last: problem, what we measure, main numbers before / after, what it means for provable guarantees.}
+% budget: abstract 120
+\reserved{120}{Abstract, written last: the BPC model and its promise; our test of it on two
+  datasets; four numbers (reproducible noise, threshold transfer, mask against averaging,
+  best of three captures).}
+% end budget: abstract
 \end{abstract}
 
-% ---------------------------------------------------------------------------- 0.5 page
+% Body: at most 4 pages, title to discussion. Figure 1 and Table I span both columns,
+% Figures 2 and 3 take one column.
 \section{Introduction}
-\todo{copy detection patterns and estimation attacks; the binary pattern channel (BPC) model of Tutt~\cite{tutt2025thesis} and its headline result.}
+% budget: intro 360
+\reserved{360}{Introduction: copy detection patterns, estimation attacks and the BPC
+  headline result~\cite{tutt2025thesis}; the precise problem (assumptions stated but not
+  measured, thresholds set on the evaluated data, no intervals, one dataset); three
+  contributions with their figures; datasets~\cite{chaban2022variability,khermaza2021scantrust};
+  protocol and code link.}
+% end budget: intro
 
-\todo{the precise problem: three assumptions of the model never tested on real data; threshold and $\mu$ chosen on the test set; no confidence intervals; one dataset and one kind of attack.}
-
-\todo{our three contributions and the two datasets~\cite{chaban2022variability,khermaza2021scantrust}. We answer the open questions of the thesis (chap.~7).}
-
-% ---------------------------------------------------------------------------- 0.9 page
 \section{Model and methods}
 \label{sec:methods}
-\todo{BPC: codebook $P_b(\omega)$, assumptions, PLL and mask~\cite{tutt2024tifs,tutt2024provable}.}
+% budget: methods 630
+\reserved{630}{Model and methods: BPC codebook and scores~\cite{tutt2024tifs,tutt2024provable};
+  reproducible part $\rho$ and flip models with a larger context~\cite{pappas1995printer};
+  conformal thresholds on originals~\cite{bates2023conformal} and oracle references; a
+  fake as a second pass through the channel (box)~\cite{phanho2014graphical,baras2012eusipco}.}
+% end budget: methods
 
-\todo{what the $3\times3$ model misses: reproducible part $\rho$, image effect; flip models with a larger context (5$\times$5 table with back-off, comparison models). The idea of a printer model with context comes from halftoning~\cite{pappas1995printer}.}
-
-\todo{thresholds: conformal threshold on originals~\cite{bates2023conformal}, recalibration.}
-
-\todo{a fake is a second pass through the channel (4-line box)~\cite{phanho2014graphical,baras2012eusipco}.}
-
-% ---------------------------------------------------------------------------- 0.6 page
 \section{Data and protocol}
 \label{sec:data}
-\todo{Indigo (mobile, scanner, variability) and Scantrust; what each dataset allows (4-line table).}
+\begin{table}[t]
+  \reservedlines{16}{Table: the five data subsets (templates, prints and captures,
+    fakes, used for).}
+\end{table}
+% budget: data 220
+\reserved{220}{Data and protocol: preprocessing (Otsu threshold, majority vote, frame);
+  splits grouped by template, development and test templates, test fakes read once;
+  $\Pmiss$, $\Pfa$, intervals~\cite{kish1965survey,cameron2008bootstrap} and the paired
+  tests announced before the test; data licence; one sentence citing the
+  libraries~\cite{harris2020numpy,virtanen2020scipy,pedregosa2011sklearn,vanderwalt2014skimage,hunter2007matplotlib,mckinney2010pandas,paszke2019pytorch}.}
+% end budget: data
 
-\todo{binarization; blocks grouped by template; development subsets; methods frozen before any test fake was read.}
-
-\todo{operating points and intervals: Clopper-Pearson (one image per template), bootstrap on templates for repeated prints~\cite{kish1965survey,cameron2008bootstrap}.}
-
-% ---------------------------------------------------------------------------- 1.5 pages
 \section{Results}
 \label{sec:results}
 
@@ -83,74 +129,107 @@
     (b)~Log-loss per symbol read (nats, lower is better) of flip models on templates never
     used for fitting, with 95\,\% bootstrap intervals on templates (most are smaller than
     the markers). The per-position ceiling uses the other reads of the same template: it is
-    a bound, not a usable model.}
+    a bound, not a usable model (on Scantrust its smoothing is chosen on the other half of
+    the test templates).}
   \label{fig:noise}
 \end{figure*}
 
 \subsection{What the \texorpdfstring{$3\times3$}{3x3} model misses}
-Under the BPC, which symbols of a template flip is pure chance once their $3\times3$
-patterns are known: two prints of the same template should not flip the same symbols
-more often than the codebook predicts. They do. Between two prints, a share
-$\rho = 0.248$ (95\,\% CI 0.247--0.250) of the flip noise predicted by the BPC is
-reproducible on the Indigo HPI55 printer, 0.190 on HPI76 and 0.232 on Scantrust
-(Fig.~\ref{fig:noise}a), while 95\,\% of 200 draws from the BPC on the same templates stay
-within $\pm 0.0003$. With four scans of each print, the noise of HPI55 splits into 25\,\% that comes
-with the template, 31\,\% specific to one print and 45\,\% from the scan. The reproducible
-part is small on reliable patterns ($\rho = 0.04$ on HPI55 for a flip probability below
-0.01, a tenth of its peak) and largest for patterns with a flip probability between 0.3
-and 0.7. The flip rate also varies from one image to the next
-8 to 15 times more than the binomial noise on Indigo scans, but only about as much as the
-binomial noise on Scantrust (ratio 0.90, CI 0.75--1.05; 0.76, CI 0.61--0.90 on the
-pattern alone, without its black frame two symbols wide).
+% budget: results-a 240
+Under the BPC, once the $3\times3$ patterns are known, which symbols flip is pure chance:
+two prints of a template should not share their flips beyond what the codebook predicts.
+They do. Between two prints, a share $\rho = 0.248$ (95\,\% CI 0.247--0.250) of the flip
+noise predicted by the BPC is reproducible on the Indigo HPI55 printer, 0.190 on HPI76 and
+0.232 on Scantrust (Fig.~\ref{fig:noise}a), against $\pm 0.0003$ for 95\,\% of 200 draws
+from the BPC on the same templates. Four scans of one print run split the noise of HPI55
+into 24.8\,\% from the template, 30.6\,\% from the print and 44.6\,\% from the scan. The
+reproducible part is small on reliable patterns ($\rho = 0.036$ for a flip probability
+below 0.01, about a ninth of its peak): the mask of the thesis looks where the model errs
+least.
 
-A larger context recovers most of the reproducible part (Fig.~\ref{fig:noise}b). A
-$5\times5$ table that backs off to the $3\times3$ codebook when a context is rare, fitted on
-originals of other templates, cuts the held-out log-loss of the $3\times3$ table by 11.7\,\%
-on Indigo, 10.1\,\% on Scantrust in the same session and 7.3\,\% in another session, and
-roughly halves the reproducible part left over ($\rho$ from 0.246 to 0.138 on Indigo, from
-0.169 to 0.075 on Scantrust). Boosted trees on a $7\times7$ window add little on Indigo but
-more on Scantrust (20.8\,\% and 16.6\,\%). The gain carries over to other print sessions of
-the same printer (13.2\,\% and 11.4\,\%) but not to the other printer (2.7\,\%).
+A larger context recovers about half of the reproducible part on Indigo
+(Fig.~\ref{fig:noise}b). A $5\times5$ table backing off to the $3\times3$ codebook for rare
+contexts, fitted on other templates, cuts the log-loss of the $3\times3$ table by 11.7\,\%
+and $\rho$ from 0.246 to 0.138 on 275 held-out templates. The gain carries over to other
+sessions of the same printer (13.2\,\% and 11.4\,\%), not to the other printer (2.7\,\%).
+On Scantrust, with one print per template, parametric models beat the table (10.1\,\%):
+logistic regression 17.5\,\%, boosted trees 20.8\,\%.
+% end budget: results-a
 
-\subsection{A threshold holds for one print run only}
-\begin{figure*}[t]
+\subsection{A threshold holds only for the capture it was set on}
+\begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{fig2.pdf}
-  \caption{\todo{caption of Fig.~2.}}
+  \includegraphics[width=\columnwidth]{fig2.pdf}
+  \caption{A threshold holds only for the capture it was set on. Realized $\Pmiss$ of a
+    conformal threshold set on 400 originals of a reference condition and applied to the
+    originals of a target condition, for a target of 5\,\% (dashed line): one point per
+    pair of conditions; grey circles: Hamming distance, blue squares: masked Hamming
+    distance; square-root vertical axis. Grey band (Indigo): where 90\,\% of the realized
+    $\Pmiss$ fall when nothing changes (Beta band). After a change the pairs spread much
+    wider: up to 15.5\,\% for a new scan of the same print or a new capture, 30\,\% for
+    another print run, 95\,\% for another session, 100\,\% for another printer. Redone on 100
+    originals of the target, the threshold comes back to 4.7--5.0\,\% on average on Indigo
+    (not drawn).}
   \label{fig:transfer}
-\end{figure*}
-\todo{results of Fig.~\ref{fig:transfer}.}
+\end{figure}
+% budget: results-b 225
+\reserved{225}{Results, Fig.~\ref{fig:transfer}: without a change the conformal
+  threshold holds; every change, even a new scan of the same print, breaks it; 100
+  originals of the new condition restore it (not on Scantrust batch, where they are 2
+  templates); recalibration restores $\Pmiss$, not $\Pfa$; one sentence on originals of
+  another session rejected by the logistic oracle.}
+% end budget: results-b
 
 \subsection{Which test against which attacker}
 \IfFileExists{figures/fig3.pdf}{%
-\begin{figure}[t]
+\begin{figure}[tb]
   \centering
   \includegraphics[width=\columnwidth]{fig3.pdf}
   \caption{Where a fake gives itself away, predicted without any fake. Per reliability
-    class of the patterns (flip probability $P_b(\omega)$ on originals; shaded: $P_b \ge 0.5$),
-    flip rate of fakes minus that of originals: predicted from the two passes of a copy, the
-    attacker's estimate of the template printed again (line, 95\,\% band), and observed on the
-    test fakes (points, 95\,\% bootstrap intervals over templates).
-    (a)~An estimate from one print errs where that print errs, so the fake gives itself away
-    on reliable patterns. Per-pattern correlation of the predicted and observed gaps: 0.73,
-    or 0.63 against $P_b$, which does not share the sampling noise of the originals.
-    (b)~An estimate by majority vote over 50 prints (our stand-in for the attacker's) is right
-    on reliable patterns, so the fake gives itself away mostly on unreliable ones, as
-    predicted; the prediction overestimates the gap on reliable patterns and in the
-    0.5--0.7 class.}
+    class of the patterns (flip probability $P_b(\omega)$ in the codebook; shaded:
+    $P_b \ge 0.5$), flip rate of fakes minus that of originals, in percentage points:
+    predicted from the two passes of a copy, the attacker's estimate of the template
+    printed again (line; band: 95\,\% bootstrap over the judged templates, codebook held
+    fixed), and observed on the test fakes (points, 95\,\% bootstrap intervals over
+    templates).
+    (a)~iPhone: an estimate from one print errs where that print errs, so the fake gives
+    itself away on reliable patterns. Per-pattern correlation of the predicted and observed
+    gaps: 0.73 when the prediction starts from the originals of the judged templates, 0.63
+    when it starts from the codebook of other templates. The prediction has the wrong sign
+    in the 0.5--0.7 class. Below 0.01 the codebook gives $P_b = 0.72\,\%$ against a flip rate
+    of 0.15\,\% on the test originals: its 50 originals include a failed capture, which
+    raises the predicted gap there.
+    (b)~Scantrust batch: an estimate by majority vote over 50 prints (our stand-in for the
+    averaging attacker) is right on reliable patterns; the fake is predicted, and observed,
+    to flip more than the originals in the three classes above 0.5; below 0.7 the
+    prediction mostly overestimates the gap.}
   \label{fig:twopass}
 \end{figure}}{}
 
 \input{table1}
-\todo{results of Table~\ref{tab:detection}.}
+% budget: results-c 305
+\reserved{305}{Results, Fig.~\ref{fig:twopass} and Table~\ref{tab:detection}: the thesis
+  result reproduces at a fixed operating point; it fails on the Samsung with one capture
+  and the best of three captures fixes it; the mask fails against averaging, as the
+  two-pass model predicts; the likelihood ratio catches that attacker only (plain otsu
+  attack); Scantrust unique is easy for every score; references trained with fakes do
+  not carry over; paired tests and missed predictions.}
+% end budget: results-c
 
-% ---------------------------------------------------------------------------- 0.5 page
 \section{Discussion and limitations}
-\todo{what this changes for provable guarantees; limitations (3 printers, 7 session pairs, 2 phones; Scantrust frame; fakes in one session per dataset); what did not work.}
+% budget: discussion 300
+\reserved{300}{Discussion: a threshold derived from the model alone does not hold (one
+  line on the image effect: the flip rate of an image varies 8 to 15 times more than the
+  binomial noise on Indigo scans, an excess about as large as that noise on Scantrust), a
+  conformal one does after recalibration; practical advice; limitations (2 printers, 3
+  sessions, 2 phones; fakes in one session per dataset; Scantrust frame; codebook draw;
+  simulated attacker; CNN; trees); what did not work.}
+% end budget: discussion
 
 % ------------------------------------------------- outside the page limit from here on
 % All figures and tables of the results are placed before this point (4-page limit).
 \FloatBarrier
+\InsertMark{bodyend}{reached}\label{body-end}
 \section*{Ethical risks}
 \todo{200 to 400 words: overconfident deployment; stakeholders; how we measured it; what we did about it; dual use.}
 

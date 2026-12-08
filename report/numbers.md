@@ -12,6 +12,11 @@ Written by `python -m experiments.report_numbers` from the result files below; d
 | threshold_transfer | threshold_transfer_0e700071.json | fede38d |
 | session_change | session_change_b31c53db.json | 46ab114 |
 | threshold_transfer_fakes | threshold_transfer_fakes_6d73497b_test.json | d9b576a |
+| announced_tests | announced_tests_7296d483.json | d9b576a |
+| fake_free_detection | fake_free_detection_9cf8e64f_test.json | d9b576a |
+| supervised_oracle | supervised_oracle_22649601_test.json | d9b576a |
+| two_pass_prediction | two_pass_prediction_da8d244e_test.json | d9b576a |
+| best_of_three | best_of_three_9ab82b5b_test.json | d9b576a |
 
 ## Noise of originals that the 3x3 model misses
 
@@ -610,6 +615,7 @@ Over all draws of all pairs of a change. On batch_cdp the threshold is redone on
 ## Originals of another session judged by a detector of session 0
 
 Share of target originals rejected (threshold on session-0 originals).
+The logistic regression is an oracle reference: it is trained with the fakes of session 0. The rule below was added after the transfer results: read it as a check.
 
 ### HPI55_session0 (reference `base_original_HPI55`)
 
@@ -755,6 +761,106 @@ Fixed threshold: realized P_miss and P_fa with their intervals. Recalibrated: me
 | EHPI55 | `masked_hamming` | 0.05 | 0.09 [0.00, 0.48] | 71.9 [69.2, 74.5] | 0.998 | 5.1 (3.5 to 6.8) / 0.36 (0.26 to 0.52) |
 | EHPI55 | `binned_mahalanobis` | 0.01 | 6.9 [5.5, 8.5] | 83.9 [81.6, 86.0] | 0.691 | 0.98 (0.17 to 1.7) / 96.2 (93.4 to 99.1) |
 | EHPI55 | `binned_mahalanobis` | 0.05 | 37.3 [34.5, 40.2] | 35.6 [32.8, 38.4] | 0.691 | 4.9 (3.4 to 6.9) / 84.2 (80.0 to 87.9) |
+
+## A threshold from the model alone
+
+Realized P_miss (target 5 %) of the threshold the 3x3 model gives the centered score (its Gaussian quantile), with no calibration on originals, over the pairs of each change.
+
+| change | pairs | min | median | max |
+|---|---|---|---|---|
+| none (same file, other templates) | 25 | 13.8 | 38.8 | 48.7 |
+| other pages | 3 | 41.7 | 42.6 | 58.5 |
+| other scan | 12 | 36.4 | 39.2 | 53.3 |
+| other capture | 60 | 14.5 | 33.2 | 46.3 |
+| other print run | 96 | 8.7 | 43.8 | 74.1 |
+| other session | 50 | 0.76 | 74.8 | 100.0 |
+| other printer | 24 | 6.8 | 35.6 | 92.6 |
+| other phone | 18 | 1.3 | 36.9 | 77.3 |
+| Scantrust, same session (unique_cdp) | 10 | 6.0 | 7.2 | 13.7 |
+| Scantrust, other group of sheets (batch_cdp) | 20 | 0.80 | 7.3 | 21.8 |
+| Scantrust, other session | 15 | 0.03 | 55.3 | 71.0 |
+
+## Paired tests announced before the test stage
+
+Exact McNemar test on the fakes of the phones (one image per template), paired Wilcoxon test on the P_fa per template of Scantrust batch. P-values without correction; the last column applies a Bonferroni correction over all of them. Rates are rounded from the stored values: a rate whose second decimal is 5 can round one unit away from Table 1 (17.35: 17.4 here, 17.3 there).
+
+| comparison | test | target P_miss | P_fa first / second | units | p-value | p < 0.05 / 8 |
+|---|---|---|---|---|---|---|
+| `1_masked_hamming_vs_hamming_iPhone12Pro` | mcnemar_exact | 5.0 | 0.35 / 58.0 | 1149 fakes, 662 / 0 rejected by one score only | 1e-199 | yes |
+| `1_masked_hamming_vs_hamming_SamsungGN20U` | mcnemar_exact | 5.0 | 69.4 / 95.5 | 1152 fakes, 301 / 0 rejected by one score only | 4.9e-91 | yes |
+| `2_masked_hamming_vs_hamming_batch_otsu+unsharp` | wilcoxon_paired | 5.0 | 97.8 / 61.6 | 40 templates (P_fa per template) | 8.6e-08 | yes |
+| `3_binned_mahalanobis_vs_hamming_batch_otsu+unsharp` | wilcoxon_paired | 5.0 | 45.1 / 61.6 | 40 templates (P_fa per template) | 0.031 | no |
+| `3_binned_mahalanobis_vs_hamming_batch_deep+unsharp` | wilcoxon_paired | 5.0 | 17.4 / 54.0 | 40 templates (P_fa per template) | 6.2e-06 | yes |
+| `4_lrt_vote_vs_hamming_batch_otsu+unsharp` | wilcoxon_paired | 5.0 | 4.5 / 61.6 | 40 templates (P_fa per template) | 9.8e-08 | yes |
+| `5_min3_vs_single_SamsungGN20U` | mcnemar_exact | 1.0 | 3.6 / 98.7 | 1150 fakes, 1094 / 0 rejected by one score only | < 1e-300 | yes |
+| `6_mask_5x5_vs_mask_3x3_SamsungGN20U` | mcnemar_exact | 5.0 | 55.8 / 69.7 | 1152 fakes, 160 / 0 rejected by one score only | 1.4e-48 | yes |
+
+## Predictions judged on the test templates
+
+| experiment | prediction | rule | holds |
+|---|---|---|---|
+| announced_tests | vote | batch otsu+unsharp, P_fa at equal P_miss 0.05 (threshold on the test originals): lrt_vote below 0.5 times hamming, and paired Wilcoxon on the P_fa per template with p < 0.05 | True |
+| announced_tests | best_of_3 | SamsungGN20U, minimum of 3 captures, target P_miss 0.01: P_fa < 0.1 with a realized P_miss <= 0.04 | True |
+| announced_tests | context_mask | P_fa at target P_miss 0.05, 5x5 mask against 3x3 mask on the same positions: lower on SamsungGN20U, not higher on iPhone12Pro, and not lower on batch_cdp (otsu+unsharp, deep+unsharp) | False |
+| fake_free_detection | replication | iPhone12Pro, target P_miss 0.05: P_fa of masked_hamming < 0.02 and P_fa of hamming > 0.5 | True |
+| fake_free_detection | operating_point | SamsungGN20U, target P_miss 0.01: P_fa > 0.5 for every score | True |
+| fake_free_detection | averaging_breaks_mask | batch otsu+unsharp, target P_miss 0.05: P_fa of masked_hamming >= hamming | True |
+| supervised_oracle | same_condition | the logistic regression accepts at most as many fakes as the better of hamming and masked_hamming in every cell of the same condition (38 cells; fails in 4) | False |
+| supervised_oracle | other_condition | in each case, at least one cell where the logistic regression accepts more fakes than the better of hamming and masked_hamming (other_session: 2 of 3 cells worse, other_printer: 10 of 16 cells worse, other_phone: 1 of 2 cells worse) | True |
+| two_pass_prediction | phone | iPhone12Pro: per-pattern correlation of the predicted and observed gaps above 0.5 for every reference (P_obs 0.729, P_b 0.629) | True |
+| two_pass_prediction | batch_otsu+unsharp | predicted and observed gaps both positive in every class with lower edge >= 0.5 | True |
+| two_pass_prediction | batch_deep+unsharp | predicted and observed gaps both positive in every class with lower edge >= 0.5 | True |
+
+### Cells where the logistic regression accepts more fakes
+
+| judged | trained on | fakes | logistic P_fa | better of the two P_fa |
+|---|---|---|---|---|
+| mobile iPhone12Pro | trained on iPhone12Pro | EHPI55 | 0.43 | 0.35 |
+| batch | otsu+unsharp | otsu | 1.5 | 0.0 |
+| batch | deep+unsharp | otsu | 0.80 | 0.0 |
+| batch | all | otsu | 0.60 | 0.0 |
+
+## Fig. 3: where a fake gives itself away
+
+Per-pattern correlation of the predicted and observed flip-rate gaps (fakes minus originals), with bootstrap intervals over templates, for the two references of the prediction.
+
+| fakes | gap from the originals of the judged templates (P_obs) | gap from the codebook (P_b) |
+|---|---|---|
+| iPhone12Pro | 0.73 [0.71, 0.74] | 0.63 [0.62, 0.64] |
+| SamsungGN20U | 0.67 [0.63, 0.71] | 0.64 [0.61, 0.66] |
+| batch otsu | 0.57 [0.54, 0.61] | 0.81 [0.79, 0.84] |
+| batch otsu+unsharp | 0.40 [0.34, 0.44] | 0.74 [0.69, 0.77] |
+| batch deep+unsharp | -0.11 [-0.16, -0.04] | 0.12 [0.08, 0.25] |
+
+iPhone12Pro, patterns with P_b in [0.0, 0.01): P_b of the codebook 0.72 %, flip rate of the test originals 0.15 %; gap of fakes minus originals, in percentage points: predicted 1.1 [1.1, 1.2], observed 0.47 [0.40, 0.51].
+
+## Phones: error at the best threshold (oracle, criterion of the thesis)
+
+P_err^min: lowest (P_miss + P_fa) / 2 over all thresholds, chosen on the judged originals and fakes themselves. Not a deployable rate.
+
+| phone | `hamming` | `centered_z` | `pcor` | `pll` | `masked_hamming` | `binned_mahalanobis` |
+|---|---|---|---|---|---|---|
+| iPhone12Pro | 22.6 | 21.8 | 18.8 | 2.0 | 0.78 | 15.3 |
+| SamsungGN20U | 29.4 | 29.8 | 27.3 | 11.2 | 8.3 | 36.3 |
+
+## Phones: three captures of each image
+
+Masked Hamming distance, codebook and test templates of the three-capture run.
+
+| phone | rule | target P_miss | P_fa | realized P_miss |
+|---|---|---|---|---|
+| iPhone12Pro | three captures, flips counted together (thesis) | 0.01 | 50.1 [47.2, 53.0] | 1.0 [0.54, 1.8] |
+| iPhone12Pro | three captures, flips counted together (thesis) | 0.05 | 0.0 [0.0, 0.32] | 4.4 [3.2, 5.7] |
+| iPhone12Pro | one capture | 0.01 | 0.96 [0.48, 1.7] | 0.96 [0.48, 1.7] |
+| iPhone12Pro | one capture | 0.05 | 0.17 [0.02, 0.63] | 4.8 [3.6, 6.2] |
+| iPhone12Pro | best of three (minimum score) | 0.01 | 0.0 [0.0, 0.32] | 2.3 [1.5, 3.3] |
+| iPhone12Pro | best of three (minimum score) | 0.05 | 0.0 [0.0, 0.32] | 5.3 [4.1, 6.8] |
+| SamsungGN20U | three captures, flips counted together (thesis) | 0.01 | 93.8 [92.3, 95.1] | 1.7 [1.00, 2.6] |
+| SamsungGN20U | three captures, flips counted together (thesis) | 0.05 | 57.6 [54.6, 60.4] | 6.6 [5.2, 8.2] |
+| SamsungGN20U | one capture | 0.01 | 98.7 [97.9, 99.3] | 0.96 [0.48, 1.7] |
+| SamsungGN20U | one capture | 0.05 | 62.0 [59.1, 64.8] | 6.7 [5.3, 8.3] |
+| SamsungGN20U | best of three (minimum score) | 0.01 | 3.6 [2.6, 4.8] | 0.96 [0.48, 1.7] |
+| SamsungGN20U | best of three (minimum score) | 0.05 | 0.35 [0.10, 0.89] | 6.2 [4.8, 7.7] |
 
 ## Seeds of every result file
 

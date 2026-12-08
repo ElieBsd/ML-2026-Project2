@@ -197,7 +197,7 @@ def plot_fig3(two_pass: dict, path: Path) -> None:
     for ax in (top, bottom):
         ax.tick_params(axis="x", labelsize=6.5)
         ax.grid(axis="y", lw=0.4, alpha=0.35)
-    fig.supylabel("flip rate, fakes minus originals (points)", fontsize=8, x=0.02)
+    fig.supylabel("flip rate, fakes minus originals (percentage points)", fontsize=8, x=0.02)
     fig.tight_layout(h_pad=0.8)
     _legend(fig, top, bottom)
     path.parent.mkdir(parents=True, exist_ok=True)

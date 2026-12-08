@@ -20,6 +20,14 @@ changed since its run, the result file whose stored config has the same content 
   of target originals rejected, with its Clopper-Pearson interval.
 - Transfer with fakes (threshold_transfer_fakes, test stage): P_miss and P_fa of the fixed threshold
   with their intervals, AUC, and the recalibrated rates.
+- A threshold from the model alone (threshold_transfer): share of target originals above
+  the Gaussian quantile that the 3x3 model gives the centered score, with no calibration.
+- Test stage (announced_tests, fake_free_detection, supervised_oracle, two_pass_prediction,
+  best_of_three): the paired tests announced before the test, with a Bonferroni column;
+  every prediction judged on the test templates and whether it holds; the per-pattern
+  correlations of Fig. 3; the error rate at the best threshold chosen on the test images
+  (the criterion of the thesis, an oracle); the three phone captures, counted together
+  (rule of the thesis), one alone and the best of three.
 - Seeds: experiment, stage, commit and seed of every result file found.
 
 Clopper-Pearson intervals need one image per template. They are not computed for
@@ -80,6 +88,13 @@ FLIP_MODELS = {
     "trees_7x7": "boosted trees, 7x7 window",
     "ceiling": "per-position ceiling",
 }
+PHONES = ("iPhone12Pro", "SamsungGN20U")
+FREE_SCORES = ("hamming", "centered_z", "pcor", "pll", "masked_hamming", "binned_mahalanobis")
+THREE_CAPTURES = (
+    ("pooled", "three captures, flips counted together (thesis)"),
+    ("single", "one capture"),
+    ("min3", "best of three (minimum score)"),
+)
 FLIP_TESTS = (
     ("indigo", "test", "Indigo HPI55 session 1, held-out templates"),
     ("indigo", "HPI55_session0", "Indigo HPI55 session 0, models of session 1"),
@@ -529,6 +544,201 @@ def fakes_tables(fk: dict) -> list[str]:
     return out
 
 
+# ----------------------------------------------------------------------------- model alone
+
+
+def analytic_table(threshold_transfer: dict, alpha: str = ALPHA) -> list[str]:
+    """Realized P_miss of the threshold the 3x3 model gives, per change: no calibration."""
+    rows = []
+    for change, label in CHANGES.items():
+        pairs = threshold_transfer["changes"].get(change, {}).get("pairs", [])
+        v = [p["analytic_centered_z"][alpha] for p in pairs if "analytic_centered_z" in p]
+        if not v:
+            continue
+        rows.append([label, str(len(v)), pct(min(v)), pct(float(np.median(v))), pct(max(v))])
+    return md_table(["change", "pairs", "min", "median", "max"], rows)
+
+
+# ----------------------------------------------------------------------------- test stage
+
+
+def p_value(p: float) -> str:
+    return "< 1e-300" if p == 0 else f"{p:.2g}"
+
+
+def paired_tests(announced: dict) -> list[str]:
+    """The paired tests announced before the test stage, one row per p-value."""
+    comps = announced["comparisons"]
+    level = 0.05 / len(comps)
+    rows = []
+    for name, c in comps.items():
+        target = c.get("target_p_miss", announced["config"]["alpha"])
+        if c["test"] == "mcnemar_exact":
+            rates = f"{pct(c['p_fa_first'])} / {pct(c['p_fa_second'])}"
+            units = (
+                f"{c['n_fakes']} fakes, {c['only_first_rejects']} / "
+                f"{c['only_second_rejects']} rejected by one score only"
+            )
+        else:
+            rates = f"{pct(c['mean_p_fa_first'])} / {pct(c['mean_p_fa_second'])}"
+            units = f"{c['n_templates']} templates (P_fa per template)"
+        rows.append(
+            [
+                f"`{name}`",
+                c["test"],
+                pct(target),
+                rates,
+                units,
+                p_value(c["p_value"]),
+                "yes" if c["p_value"] < level else "no",
+            ]
+        )
+    header = [
+        "comparison",
+        "test",
+        "target P_miss",
+        "P_fa first / second",
+        "units",
+        "p-value",
+        f"p < 0.05 / {len(comps)}",
+    ]
+    return md_table(header, rows)
+
+
+def prediction_rows(res: dict) -> list[list[str]]:
+    """Every prediction judged on the test templates: experiment, name, rule, holds."""
+    rows = []
+    for exp in ("announced_tests", "fake_free_detection"):
+        for name, p in res.get(exp, {}).get("predictions", {}).items():
+            rows.append([exp, name, p["rule"], str(p["holds"])])
+    if "supervised_oracle" in res:
+        pred = res["supervised_oracle"]["prediction"]
+        same, other = pred["same_condition"], pred["other_condition"]
+        rows.append(
+            [
+                "supervised_oracle",
+                "same_condition",
+                (
+                    "the logistic regression accepts at most as many fakes as the better of hamming "
+                    f"and masked_hamming in every cell of the same condition ({same['cells']} cells; "
+                    f"fails in {len(same['failing'])})"
+                ),
+                str(same["holds"]),
+            ]
+        )
+        cases = ", ".join(
+            f"{case}: {c['worse_cells']} of {c['cells']} cells worse"
+            for case, c in other["cases"].items()
+        )
+        rows.append(
+            [
+                "supervised_oracle",
+                "other_condition",
+                (
+                    "in each case, at least one cell where the logistic regression accepts more fakes "
+                    f"than the better of hamming and masked_hamming ({cases})"
+                ),
+                str(other["holds"]),
+            ]
+        )
+    if "two_pass_prediction" in res:
+        tp = res["two_pass_prediction"]
+        cfg = tp["config"]["prediction"]
+        phone = tp["prediction"]["phone"]
+        corr = ", ".join(f"{k} {v:.3f}" for k, v in phone["corr"].items())
+        rows.append(
+            [
+                "two_pass_prediction",
+                "phone",
+                (
+                    f"{phone['device']}: per-pattern correlation of the predicted and observed gaps "
+                    f"above {cfg['phone']['min_corr']} for every reference ({corr})"
+                ),
+                str(phone["holds"]),
+            ]
+        )
+        for attack in cfg["averaging"]["attacks"]:
+            p = tp["prediction"][f"batch_{attack}"]
+            rows.append(
+                [
+                    "two_pass_prediction",
+                    f"batch_{attack}",
+                    (
+                        "predicted and observed gaps both positive in every class with lower edge "
+                        f">= {cfg['averaging']['p_min']}"
+                    ),
+                    str(p["holds"]),
+                ]
+            )
+    return rows
+
+
+def failing_cells(oracle: dict) -> list[str]:
+    same = oracle["prediction"]["same_condition"]
+    rows = [
+        [f["judged"], f["row"], f["fakes"], pct(f["logistic"]), pct(f["best_fake_free"])]
+        for f in same["failing"]
+    ]
+    header = ["judged", "trained on", "fakes", "logistic P_fa", "better of the two P_fa"]
+    return md_table(header, rows)
+
+
+def two_pass_table(two_pass: dict) -> list[str]:
+    """Per-pattern correlation of predicted and observed gaps, for each reference P."""
+    rows = []
+    groups = [(ph, two_pass["indigo"]["mobile"][ph]) for ph in PHONES]
+    groups += [(f"batch {a}", r) for a, r in two_pass["scantrust"]["batch"].items()]
+    for name, r in groups:
+        pp = r["per_pattern"]
+        rows.append(
+            [name] + [num_ci(pp[ref]["corr"], pp[ref]["corr_ci"], 2) for ref in ("P_obs", "P_b")]
+        )
+    header = [
+        "fakes",
+        "gap from the originals of the judged templates (P_obs)",
+        "gap from the codebook (P_b)",
+    ]
+    return md_table(header, rows)
+
+
+def lowest_class(two_pass: dict, phone: str = PHONES[0]) -> str:
+    c = two_pass["indigo"]["mobile"][phone]["by_class"][0]
+    lo, hi = c["class"]
+    return (
+        f"{phone}, patterns with P_b in [{lo}, {hi}): P_b of the codebook {pct(c['P_b'])} %, flip "
+        f"rate of the test originals {pct(c['P_obs'])} %; gap of fakes minus originals, in "
+        f"percentage points: predicted {pct_ci(c['gap_pred'], c['gap_pred_ci'])}, observed "
+        f"{pct_ci(c['gap_obs'], c['gap_obs_ci'])}."
+    )
+
+
+def p_err_min_table(detection: dict) -> list[str]:
+    rows = []
+    for ph in PHONES:
+        fakes = detection["indigo"][f"mobile_{ph}"]["fakes"]["EHPI55"]
+        rows.append([ph] + [pct(fakes[s]["p_err_min_oracle"]) for s in FREE_SCORES])
+    return md_table(["phone"] + [f"`{s}`" for s in FREE_SCORES], rows)
+
+
+def three_captures_table(best_of_three: dict) -> list[str]:
+    rows = []
+    for ph in PHONES:
+        mh = best_of_three["indigo_mobile"][ph]["results"]["masked_hamming"]
+        for key, label in THREE_CAPTURES:
+            for a in sorted(k for k in mh[key] if k.startswith("alpha_")):
+                r = mh[key][a]
+                rows.append(
+                    [
+                        ph,
+                        label,
+                        a.removeprefix("alpha_"),
+                        pct_ci(r["p_fa"], r["p_fa_ci"]),
+                        pct_ci(r["p_miss"], r["p_miss_ci"]),
+                    ]
+                )
+    return md_table(["phone", "rule", "target P_miss", "P_fa", "realized P_miss"], rows)
+
+
 # ----------------------------------------------------------------------------- seeds
 
 
@@ -554,6 +764,65 @@ def seed_rows(dirs: list[Path]) -> list[list[str]]:
 # ----------------------------------------------------------------------------- report
 
 
+def test_stage_lines(res: dict) -> list[str]:
+    """Sections from the test-stage results: paired tests, predictions, Fig. 3, phones."""
+    lines = []
+    if "announced_tests" in res:
+        lines += [
+            "## Paired tests announced before the test stage",
+            "",
+            (
+                "Exact McNemar test on the fakes of the phones (one image per template), paired "
+                "Wilcoxon test on the P_fa per template of Scantrust batch. P-values without "
+                "correction; the last column applies a Bonferroni correction over all of them. "
+                "Rates are rounded from the stored values: a rate whose second decimal is 5 can "
+                "round one unit away from Table 1 (17.35: 17.4 here, 17.3 there)."
+            ),
+            "",
+        ]
+        lines += paired_tests(res["announced_tests"]) + [""]
+    rows = prediction_rows(res)
+    if rows:
+        lines += ["## Predictions judged on the test templates", ""]
+        lines += md_table(["experiment", "prediction", "rule", "holds"], rows) + [""]
+    if "supervised_oracle" in res:
+        lines += ["### Cells where the logistic regression accepts more fakes", ""]
+        lines += failing_cells(res["supervised_oracle"]) + [""]
+    if "two_pass_prediction" in res:
+        lines += [
+            "## Fig. 3: where a fake gives itself away",
+            "",
+            (
+                "Per-pattern correlation of the predicted and observed flip-rate gaps (fakes "
+                "minus originals), with bootstrap intervals over templates, for the two "
+                "references of the prediction."
+            ),
+            "",
+        ]
+        lines += two_pass_table(res["two_pass_prediction"]) + [""]
+        lines += [lowest_class(res["two_pass_prediction"]), ""]
+    if "fake_free_detection" in res:
+        lines += [
+            "## Phones: error at the best threshold (oracle, criterion of the thesis)",
+            "",
+            (
+                "P_err^min: lowest (P_miss + P_fa) / 2 over all thresholds, chosen on the judged "
+                "originals and fakes themselves. Not a deployable rate."
+            ),
+            "",
+        ]
+        lines += p_err_min_table(res["fake_free_detection"]) + [""]
+    if "best_of_three" in res:
+        lines += [
+            "## Phones: three captures of each image",
+            "",
+            "Masked Hamming distance, codebook and test templates of the three-capture run.",
+            "",
+        ]
+        lines += three_captures_table(res["best_of_three"]) + [""]
+    return lines
+
+
 def build(dirs: list[Path]) -> str:
     lines = [
         "# Numbers of the report with their 95 % intervals",
@@ -573,6 +842,11 @@ def build(dirs: list[Path]) -> str:
         "threshold_transfer": ("threshold_transfer", None, False),
         "session_change": ("session_change", None, False),
         "threshold_transfer_fakes": ("threshold_transfer_fakes", "test", True),
+        "announced_tests": ("announced_tests", "test", False),
+        "fake_free_detection": ("fake_free_detection", "test", True),
+        "supervised_oracle": ("supervised_oracle", "test", True),
+        "two_pass_prediction": ("two_pass_prediction", "test", True),
+        "best_of_three": ("best_of_three", "test", True),
     }
     res, used = {}, []
     for name, (experiment, stage, test) in sources.items():
@@ -651,6 +925,10 @@ def build(dirs: list[Path]) -> str:
             "## Originals of another session judged by a detector of session 0",
             "",
             "Share of target originals rejected (threshold on session-0 originals).",
+            (
+                "The logistic regression is an oracle reference: it is trained with the fakes of "
+                "session 0. The rule below was added after the transfer results: read it as a check."
+            ),
             "",
         ]
         lines += session_tables(res["session_change"])
@@ -665,6 +943,19 @@ def build(dirs: list[Path]) -> str:
             "",
         ]
         lines += fakes_tables(res["threshold_transfer_fakes"])
+    if "threshold_transfer" in res:
+        lines += [
+            "## A threshold from the model alone",
+            "",
+            (
+                "Realized P_miss (target 5 %) of the threshold the 3x3 model gives the centered "
+                "score (its Gaussian quantile), with no calibration on originals, over the pairs "
+                "of each change."
+            ),
+            "",
+        ]
+        lines += analytic_table(res["threshold_transfer"]) + [""]
+    lines += test_stage_lines(res)
     lines += [
         "## Seeds of every result file",
         "",

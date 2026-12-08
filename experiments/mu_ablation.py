@@ -112,6 +112,8 @@ def main(argv: list[str] | None = None, run_fn=run) -> int:
     result = {
         "experiment": "mu_ablation",
         "stage": "dev",
+        # V_U: the development templates of unique_cdp (3551-4000). The text stays as
+        # written in the published result file.
         "data": "development fakes only (Indigo 1-288, batch_cdp group 0, unique_cdp V_U)",
         "git": git_state(),
         "config": cfg,

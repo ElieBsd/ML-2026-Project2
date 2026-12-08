@@ -22,6 +22,7 @@ def _pair(group, k, n, recal=None, per_template=False):
         "target": f"{group}_target",
         "n_target": n,
         "fixed": {s: {"0.05": rate} for s in rn.TRANSFER_SCORES},
+        "analytic_centered_z": {"0.05": round(2 * rate, 5)},
         "recal": {s: {"0.05": {}} for s in rn.TRANSFER_SCORES},
     }
     if per_template:
@@ -35,7 +36,7 @@ def _pair(group, k, n, recal=None, per_template=False):
     return p
 
 
-def _c2a():
+def _transfer():
     return {
         "experiment": "threshold_transfer",
         "git": "abcdef0123",
@@ -60,7 +61,7 @@ def _target(change, k, n):
     }
 
 
-def _c2b():
+def _session_change():
     ref = {
         "reference": "base",
         "targets": [_target("session_1", 777, 829), _target("session_2", 835, 835)],
@@ -123,7 +124,7 @@ def _file(ratio):
     return {"sd_image_over_binomial": ratio, "sd_image_over_binomial_ci": [ratio - 1, ratio + 1]}
 
 
-def _c1a():
+def _noise_sources():
     split = {
         part: {"value": v, "ci": [v - 0.002, v + 0.002]}
         for part, v in (("template", 0.24847), ("print", 0.3056), ("capture", 0.44594))
@@ -205,7 +206,7 @@ def _model(logloss, gain, rho_left=None):
     return m
 
 
-def _c1b():
+def _flip_models():
     indigo_test = {
         "n_templates": 275,
         "n_reads": 10,
@@ -289,7 +290,7 @@ def test_recal_summary_pools_draws():
 
 
 def test_recal_table_flags_batch_band():
-    lines = rn.recal_table(_c2a())
+    lines = rn.recal_table(_transfer())
     batch = [l for l in lines if "group of sheets" in l]
     assert batch and all("not valid (2 templates)" in l for l in batch)
 
@@ -314,7 +315,7 @@ def test_recal_table_splits_mixed_change():
 
 
 def test_group_summary_range_and_bounds():
-    lines = rn.group_summary(_c2a())
+    lines = rn.group_summary(_transfer())
     row = next(l for l in lines if "A_1_to_0" in l)
     lo = clopper_pearson(3, 754)[0]
     hi = clopper_pearson(280, 829)[1]
@@ -334,7 +335,7 @@ def test_session_cell_checks_interval():
 
 
 def test_session_tables_cover_every_reference():
-    text = "\n".join(rn.session_tables(_c2b()))
+    text = "\n".join(rn.session_tables(_session_change()))
     assert "HPI76_session0" in text and "scantrust" in text
     assert "t_session_2" in text and "100.0 [" in text
     assert "Holds: True" in text
@@ -352,7 +353,7 @@ def test_fakes_tables():
 
 
 def test_rho_tables_give_value_interval_and_null():
-    text = "\n".join(rn.rho_tables(_c1a()))
+    text = "\n".join(rn.rho_tables(_noise_sources()))
     assert "| Indigo, prints_HPI55_s1 | 1355 x 10 | 0.248 [0.247, 0.249] |" in text
     assert "| Scantrust batch_cdp, between prints | 50 x 50 | 0.232 [0.224, 0.238] |" in text
     assert "-0.0001 to 0.0003" in text
@@ -361,12 +362,12 @@ def test_rho_tables_give_value_interval_and_null():
 
 
 def test_noise_split_in_percent():
-    text = "\n".join(rn.split_table(_c1a()))
+    text = "\n".join(rn.split_table(_noise_sources()))
     assert "| HPI55 | 24.8 [24.6, 25.0] | 30.6 [30.4, 30.8] | 44.6 [44.4, 44.8] |" in text
 
 
 def test_rho_by_class_uses_the_reliability_classes():
-    lines = rn.class_table(_c1a())
+    lines = rn.class_table(_noise_sources())
     assert lines[0].startswith("| P_b class |")
     assert "| 0.30 to 0.50 |" in lines[6]
     assert "0.310 [0.300, 0.320]" in lines[6]
@@ -374,7 +375,7 @@ def test_rho_by_class_uses_the_reliability_classes():
 
 
 def test_image_effect_ranges_over_files():
-    text = "\n".join(rn.image_table(_c1a()))
+    text = "\n".join(rn.image_table(_noise_sources()))
     assert "| Indigo scans | 3 | 7.9 [6.9, 8.9] to 15.4 [14.4, 16.4] |" in text
     assert "| Indigo phone captures | 2 | 6.4 [5.4, 7.4] to 13.1 [12.1, 14.1] |" in text
     assert "| Scantrust batch_cdp | 0.90 [0.75, 1.05] | 0.00 to 0.24 | 1.35 [1.25, 1.45] |" in text
@@ -382,7 +383,7 @@ def test_image_effect_ranges_over_files():
 
 
 def test_image_effect_without_the_frame_follows_each_scantrust_row():
-    lines = rn.image_table(_c1a(), _noframe())
+    lines = rn.image_table(_noise_sources(), _noframe())
     i = lines.index(
         "| Scantrust batch_cdp | 0.90 [0.75, 1.05] | 0.00 to 0.24 | 1.35 [1.25, 1.45] |"
     )
@@ -395,7 +396,7 @@ def test_image_effect_without_the_frame_follows_each_scantrust_row():
 
 
 def test_flip_model_tables():
-    text = "\n".join(rn.flip_model_tables(_c1b()))
+    text = "\n".join(rn.flip_model_tables(_flip_models()))
     assert "### Indigo HPI55 session 1, held-out templates (275 x 10)" in text
     assert "| 5x5 table with back-off | 0.2131 [0.2121, 0.2141] | 11.7 [11.6, 11.8] |" in text
     assert "0.138 [0.133, 0.143]" in text
@@ -416,7 +417,7 @@ def test_result_file_by_config_content_when_only_comments_changed(tmp_path, monk
     cfg, res = tmp_path / "configs", tmp_path / "results"
     cfg.mkdir(), res.mkdir()
     monkeypatch.setattr(rn, "CONFIGS", cfg)
-    result = {**_c1a(), "config": {"seed": 0, "data_dir": "dataset"}}
+    result = {**_noise_sources(), "config": {"seed": 0, "data_dir": "dataset"}}
     old = _write_config_and_result(
         cfg, res, "noise_sources", "# new comment\nseed: 0\ndata_dir: dataset\n", result, "0123abcd"
     )
@@ -450,7 +451,7 @@ def test_result_file_by_config_hash(tmp_path, monkeypatch):
     cfg, res = tmp_path / "configs", tmp_path / "results"
     cfg.mkdir(), res.mkdir()
     monkeypatch.setattr(rn, "CONFIGS", cfg)
-    p = _write_result(cfg, res, "session_change", _c2b())
+    p = _write_result(cfg, res, "session_change", _session_change())
     assert rn.result_file("session_change", [tmp_path, res]) == p
     assert rn.result_file("session_change", [res], test=True) is None
     with pytest.raises(SystemExit):
@@ -469,16 +470,188 @@ def test_seed_rows_flag_missing(tmp_path):
     assert rows[1] == ["b.json", "y", "test", "-", "MISSING"]
 
 
+def _announced():
+    mcnemar = {
+        "test": "mcnemar_exact",
+        "p_fa_first": 0.0035,
+        "p_fa_second": 0.58,
+        "n_fakes": 1149,
+        "only_first_rejects": 662,
+        "only_second_rejects": 0,
+    }
+    wilcoxon = {"test": "wilcoxon_paired", "n_templates": 40, "mean_p_fa_first": 0.45}
+    return {
+        "experiment": "announced_tests",
+        "stage": "test",
+        "git": "abcdef0",
+        "config": {"seed": 0, "alpha": 0.05},
+        "comparisons": {
+            "1_a_vs_b_phone": {**mcnemar, "p_value": 1e-199},
+            "2_a_vs_b_batch": {**wilcoxon, "mean_p_fa_second": 0.6, "p_value": 0.031},
+            "3_min3_vs_single_phone": {**mcnemar, "target_p_miss": 0.01, "p_value": 0.0},
+        },
+        "predictions": {
+            "vote": {"rule": "lrt_vote below half of hamming", "holds": True},
+            "context_mask": {"rule": "5x5 mask not lower on batch_cdp", "holds": False},
+        },
+    }
+
+
+def _detection():
+    fakes = {s: {"p_err_min_oracle": 0.01 * (i + 1)} for i, s in enumerate(rn.FREE_SCORES)}
+    return {
+        "experiment": "fake_free_detection",
+        "stage": "test",
+        "git": "abcdef0",
+        "config": {"seed": 0},
+        "indigo": {f"mobile_{ph}": {"fakes": {"EHPI55": fakes}} for ph in rn.PHONES},
+        "predictions": {"replication": {"rule": "masked below 2 %", "holds": True}},
+    }
+
+
+def _oracle():
+    fail = {"judged": "batch", "row": "all", "fakes": "otsu", "logistic": 0.006}
+    return {
+        "experiment": "supervised_oracle",
+        "stage": "test",
+        "git": "abcdef0",
+        "config": {"seed": 0},
+        "prediction": {
+            "same_condition": {
+                "holds": False,
+                "cells": 38,
+                "failing": [{**fail, "best_fake_free": 0.0}],
+            },
+            "other_condition": {
+                "holds": True,
+                "cases": {"other_phone": {"cells": 2, "worse_cells": 1}},
+            },
+        },
+    }
+
+
+def _two_pass():
+    pp = {
+        "P_obs": {"corr": 0.729, "corr_ci": [0.71, 0.744]},
+        "P_b": {"corr": 0.629, "corr_ci": [0.616, 0.641]},
+    }
+    lowest = {
+        "class": [0.0, 0.01],
+        "P_b": 0.0072,
+        "P_obs": 0.0015,
+        "gap_pred": 0.0115,
+        "gap_pred_ci": [0.0109, 0.0119],
+        "gap_obs": 0.0047,
+        "gap_obs_ci": [0.004, 0.0051],
+    }
+    phone = {"per_pattern": pp, "by_class": [lowest]}
+    return {
+        "experiment": "two_pass_prediction",
+        "stage": "test",
+        "git": "abcdef0",
+        "config": {
+            "seed": 0,
+            "prediction": {
+                "phone": {"min_corr": 0.5},
+                "averaging": {"attacks": ["otsu+unsharp"], "p_min": 0.5},
+            },
+        },
+        "indigo": {"mobile": {ph: phone for ph in rn.PHONES}},
+        "scantrust": {"batch": {"otsu+unsharp": {"per_pattern": pp}}},
+        "prediction": {
+            "phone": {
+                "device": "iPhone12Pro",
+                "corr": {"P_obs": 0.729, "P_b": 0.629},
+                "holds": True,
+            },
+            "batch_otsu+unsharp": {"holds": True},
+        },
+    }
+
+
+def _three_captures():
+    def r(p_fa):
+        return {"p_fa": p_fa, "p_fa_ci": [0.0, 0.01], "p_miss": 0.05, "p_miss_ci": [0.04, 0.06]}
+
+    mh = {"pooled": {"alpha_0.05": r(0.576)}, "single": {"alpha_0.05": r(0.62)}}
+    mh["min3"] = {"alpha_0.05": r(0.0035)}
+    return {
+        "experiment": "best_of_three",
+        "stage": "test",
+        "git": "abcdef0",
+        "config": {"seed": 0},
+        "indigo_mobile": {ph: {"results": {"masked_hamming": mh}} for ph in rn.PHONES},
+    }
+
+
+def test_paired_tests_give_every_p_value_and_a_bonferroni_column():
+    text = "\n".join(rn.paired_tests(_announced()))
+    assert "p < 0.05 / 3" in text
+    assert "| 1e-199 | yes |" in text
+    assert "| 0.031 | no |" in text  # above 0.05 / 3
+    assert "| < 1e-300 | yes |" in text  # a p-value written as 0
+    assert "| 1.0 |" in text  # its own target P_miss; the others take the config alpha
+    assert "662 / 0 rejected by one score only" in text and "40 templates" in text
+
+
+def test_every_judged_prediction_is_listed_with_its_outcome():
+    res = {
+        "announced_tests": _announced(),
+        "fake_free_detection": _detection(),
+        "supervised_oracle": _oracle(),
+        "two_pass_prediction": _two_pass(),
+    }
+    rows = rn.prediction_rows(res)
+    names = [(r[0], r[1], r[3]) for r in rows]
+    assert ("announced_tests", "context_mask", "False") in names
+    assert ("fake_free_detection", "replication", "True") in names
+    assert ("supervised_oracle", "same_condition", "False") in names
+    assert ("two_pass_prediction", "batch_otsu+unsharp", "True") in names
+    same = next(r for r in rows if r[1] == "same_condition")
+    assert "38 cells; fails in 1" in same[2]
+    assert "| batch | all | otsu | 0.60 | 0.0 |" in "\n".join(rn.failing_cells(_oracle()))
+
+
+def test_two_pass_correlations_and_lowest_class():
+    text = "\n".join(rn.two_pass_table(_two_pass()))
+    assert "| iPhone12Pro | 0.73 [0.71, 0.74] | 0.63 [0.62, 0.64] |" in text
+    assert "| batch otsu+unsharp |" in text
+    line = rn.lowest_class(_two_pass())
+    assert "P_b of the codebook 0.72" in line and "test originals 0.15" in line
+
+
+def test_p_err_min_is_given_per_phone_and_score():
+    text = "\n".join(rn.p_err_min_table(_detection()))
+    assert "| iPhone12Pro | 1.0 | 2.0 | 3.0 | 4.0 | 5.0 | 6.0 |" in text
+
+
+def test_three_captures_give_the_thesis_rule_next_to_the_best_of_three():
+    text = "\n".join(rn.three_captures_table(_three_captures()))
+    assert "| SamsungGN20U | three captures, flips counted together (thesis) | 0.05 | 57.6" in text
+    assert "| SamsungGN20U | best of three (minimum score) | 0.05 | 0.35 [0.0, 1.0]" in text
+
+
+def test_threshold_from_the_model_alone():
+    text = "\n".join(rn.analytic_table(_transfer()))
+    # session pairs: 280 / 829 and 3 / 754 rejected by the fixed threshold, doubled here
+    assert "| other session | 2 | 0.80 | 34.2 | 67.6 |" in text
+
+
 def test_main_writes_every_section(tmp_path, monkeypatch, capsys):
     cfg, res = tmp_path / "configs", tmp_path / "results"
     cfg.mkdir(), res.mkdir()
     monkeypatch.setattr(rn, "CONFIGS", cfg)
-    _write_result(cfg, res, "threshold_transfer", _c2a())
-    _write_result(cfg, res, "session_change", _c2b())
+    _write_result(cfg, res, "threshold_transfer", _transfer())
+    _write_result(cfg, res, "session_change", _session_change())
     _write_result(cfg, res, "threshold_transfer_fakes", _fakes(), test=True)
-    _write_result(cfg, res, "noise_sources", _c1a())
+    _write_result(cfg, res, "noise_sources", _noise_sources())
     _write_result(cfg, res, "noise_sources_no_frame", _noframe())
-    _write_result(cfg, res, "flip_models", _c1b())
+    _write_result(cfg, res, "flip_models", _flip_models())
+    _write_result(cfg, res, "announced_tests", _announced())
+    _write_result(cfg, res, "fake_free_detection", _detection(), test=True)
+    _write_result(cfg, res, "supervised_oracle", _oracle(), test=True)
+    _write_result(cfg, res, "two_pass_prediction", _two_pass(), test=True)
+    _write_result(cfg, res, "best_of_three", _three_captures(), test=True)
     out = tmp_path / "numbers.md"
     assert rn.main(["--results", str(res), "--out", str(out)]) == 0
     text = out.read_text()
@@ -492,6 +665,12 @@ def test_main_writes_every_section(tmp_path, monkeypatch, capsys):
         "Flip models with a larger context",
         "## Seeds",
         "pattern only (no frame)",
+        "A threshold from the model alone",
+        "Paired tests announced before the test stage",
+        "Predictions judged on the test templates",
+        "where a fake gives itself away",
+        "error at the best threshold",
+        "three captures of each image",
     ):
         assert title in text
     assert "NOT FOUND" not in text and "| MISSING |" not in text
@@ -504,15 +683,15 @@ def test_main_skips_missing_results(tmp_path, monkeypatch, capsys):
     cfg, res = tmp_path / "configs", tmp_path / "results"
     cfg.mkdir(), res.mkdir()
     monkeypatch.setattr(rn, "CONFIGS", cfg)
-    _write_result(cfg, res, "session_change", _c2b())
+    _write_result(cfg, res, "session_change", _session_change())
     (cfg / "threshold_transfer.yaml").write_text("x: 1\n")
     (cfg / "threshold_transfer_fakes.yaml").write_text("x: 2\n")
     out = tmp_path / "numbers.md"
     rn.main(["--results", str(res), "--out", str(out)])
     text = out.read_text()
     # not found: threshold_transfer, threshold_transfer_fakes; no config for noise_sources,
-    # noise_sources_no_frame, flip_models
-    assert text.count("NOT FOUND") == 5
+    # noise_sources_no_frame, flip_models and the five test-stage results
+    assert text.count("NOT FOUND") == 10
     assert "another session" in text and "## Every pair" not in text
     assert "Flip models with a larger context" not in text
     assert "not found" in capsys.readouterr().out

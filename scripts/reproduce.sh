@@ -4,8 +4,11 @@
 # only in their last digits are accepted, see scripts/compare_results.py).
 #
 # Without data (--without-data): copy published_results/ into results/, redraw the
-# figures, Table 1 and report/numbers.md from it, and check that they are the versioned
-# ones, byte for byte. No experiment runs, no data is read.
+# figures, Table 1 and report/numbers.md from it, and check that Table 1 and
+# report/numbers.md are the versioned ones, byte for byte. The figures are redrawn from the
+# same numbers; their PDF bytes match the versioned ones on macOS, not on every system
+# (the text layout can move by a few points), so a difference there is only reported.
+# No experiment runs, no data is read.
 #
 # With data, before: a clone with the full git history, the environment installed and the
 # data downloaded (scripts/download_data.py all). The script builds the compact Indigo pack
@@ -13,7 +16,8 @@
 # README.md.
 #
 # The test stage of each script runs once: it refuses to start if its _test.json already
-# exists in results/. Start from an empty results/ folder.
+# exists in results/. Start from an empty results/ folder (the full run stops at once if
+# results/ holds a test-stage result, for example after --without-data).
 #
 # Usage:
 #     bash scripts/reproduce.sh              # about 1 h 10 min on an Apple M2 laptop, without the CNN
@@ -72,12 +76,18 @@ if [ "$WITHOUT_DATA" = 1 ]; then
     done
     draw published_results
     if git rev-parse --git-dir > /dev/null 2>&1; then
-        if git diff --quiet -- report/figures report/table1.tex report/numbers.md; then
-            echo "the figures, report/table1.tex and report/numbers.md are the versioned ones"
-        else
-            echo "some outputs differ from the versioned ones:" >&2
-            git diff --stat -- report/figures report/table1.tex report/numbers.md >&2
+        if ! git diff --quiet -- report/table1.tex report/numbers.md; then
+            echo "report/table1.tex or report/numbers.md differ from the versioned ones:" >&2
+            git diff --stat -- report/table1.tex report/numbers.md >&2
             exit 1
+        fi
+        echo "report/table1.tex and report/numbers.md are the versioned ones, byte for byte"
+        if git diff --quiet -- report/figures; then
+            echo "the figures are the versioned ones, byte for byte"
+        else
+            echo "the figures were redrawn from the same numbers; their PDF bytes differ from the"
+            echo "versioned ones, as expected on another system (text layout). To put the"
+            echo "versioned files back: git checkout -- report/figures"
         fi
     fi
     exit 0
@@ -88,6 +98,13 @@ run() {  # run <config> [--stage test]
     echo "== $name $*"
     $PY -m "experiments.$name" --config "configs/$name.yaml" "$@"
 }
+
+# The test stage runs once: stop now rather than after an hour of experiments.
+if ls results/*_test.json > /dev/null 2>&1; then
+    echo "results/ already holds test-stage results (for example after --without-data)." >&2
+    echo "Move results/ away and start again: mv results results.old" >&2
+    exit 1
+fi
 
 # 0. Compact Indigo pack, with the pcor of the test fakes, and image manifests.
 echo "== compact Indigo pack and manifests"
@@ -107,7 +124,8 @@ if bad:
 PYEOF
 $PY scripts/make_manifest.py
 
-# 1. Originals only (no stage cut).
+# 1. Originals only (no stage cut); session_change also reads the fakes of the development
+#    templates, to train its oracle reference.
 ORIGINALS=(noise_sources noise_sources_no_frame flip_models threshold_transfer session_change)
 for name in "${ORIGINALS[@]}"; do
     run "$name"

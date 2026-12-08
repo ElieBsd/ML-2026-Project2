@@ -2,13 +2,11 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # the experiments package
 
 from experiments import fig2
-from experiments import report_numbers as rn
 
 SCORES = ("hamming", "masked_hamming")
 
@@ -78,36 +76,9 @@ def test_fixed_values_one_per_pair():
     assert fig2.fixed_values(pairs, "hamming", 0.05).tolist() == [0.05, 0.04]
 
 
-def test_recal_spread_pools_all_draws_of_all_pairs():
-    pairs = [_pair("a", 0.0, {100: [0.01, 0.02]}), _pair("b", 0.0, {100: [0.03, 0.10]})]
-    r = fig2.recal_spread(pairs, "hamming", 0.05, 100)
-    v = np.array([0.01, 0.02, 0.03, 0.10])
-    assert r["n_pairs"] == 2 and r["n_draws"] == 4
-    assert r["mean"] == pytest.approx(v.mean())
-    assert r["q10"] == pytest.approx(np.quantile(v, 0.1))
-    assert r["q90"] == pytest.approx(np.quantile(v, 0.9))
-
-
-def test_recal_spread_skips_pairs_without_draws_at_K():
-    pairs = [_pair("a", 0.0, {100: [0.02, 0.04]}), _pair("b", 0.0, {50: [0.5, 0.5]})]
-    r = fig2.recal_spread(pairs, "hamming", 0.05, 100)
-    assert r["n_pairs"] == 1 and r["mean"] == pytest.approx(0.03)
-    assert fig2.recal_spread(pairs[1:], "hamming", 0.05, 100) is None
-
-
-def test_recal_spread_gives_the_numbers_of_the_report():
-    rng = np.random.default_rng(3)
-    pairs = [_pair(g, 0.0, {100: rng.uniform(0, 0.2, 50).tolist()}) for g in "abc"]
-    mine = fig2.recal_spread(pairs, "masked_hamming", 0.05, 100)
-    theirs = rn.recal_summary(pairs, "masked_hamming", "100", "0.05")
-    for key in ("n_pairs", "n_draws", "mean", "q10", "q90"):
-        assert mine[key] == pytest.approx(theirs[key])
-
-
 def test_band_columns():
     cols = fig2.columns(_result())
-    assert fig2.band_columns(cols, "fixed") == [0, 1]  # Indigo only: S differs on Scantrust
-    assert fig2.band_columns(cols, "recal") == [0, 1, 2, 5]  # counted in images
+    assert fig2.band_columns(cols) == [0, 1]  # Indigo only: S differs on Scantrust
 
 
 def test_load_refuses_another_experiment(tmp_path):

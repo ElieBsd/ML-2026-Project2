@@ -7,7 +7,9 @@ Numbers that differ only in their last digits are accepted: result files store t
 rounded to 4 or 5 decimals, and on another machine (processor, math library, number of
 threads) a computation can end a few units further in the last decimal. Two numbers
 agree when |produced - published| <= ATOL + RTOL * |published|. Integers (counts), texts
-and booleans must be exactly equal. --exact turns the tolerance off.
+and booleans must be exactly equal. --exact turns the tolerance off. The tolerance is
+absolute: p-values and null ranges below 1e-4 are not protected by this comparison (use
+--exact to check them).
 
 --ignore adds dotted paths to leave out, with shell wildcards on each part (for example
 "sources.*.file"). It is only for fields that name files or software versions, never for

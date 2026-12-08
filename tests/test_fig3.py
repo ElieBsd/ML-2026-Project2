@@ -29,7 +29,7 @@ def _block(shift=0.0):
     return {"by_class": rows, "per_pattern": {"P_obs": corr, "P_b": corr}}
 
 
-def _c3b(stage="test"):
+def _two_pass_result(stage="test"):
     batch = {a: _block(0.02) for a in ("otsu", "otsu+unsharp", "deep+unsharp")}
     return {
         "experiment": "two_pass_prediction",
@@ -58,7 +58,7 @@ def test_first_unreliable_class_starts_at_one_half():
 
 
 def test_the_two_averaging_attacks_share_one_prediction():
-    two_pass = _c3b()
+    two_pass = _two_pass_result()
     two_pass["scantrust"]["batch"]["deep+unsharp"]["by_class"][2]["gap_pred"] = 0.5
     with pytest.raises(SystemExit, match="same prediction"):
         fig3.batch_prediction(two_pass)
@@ -67,21 +67,21 @@ def test_the_two_averaging_attacks_share_one_prediction():
 def test_main_draws_the_figure_from_the_test_result(tmp_path, monkeypatch):
     monkeypatch.setattr(fig3, "ROOT", tmp_path)
     path = tmp_path / "two_pass.json"
-    path.write_text(json.dumps(_c3b()))
+    path.write_text(json.dumps(_two_pass_result()))
     assert fig3.main(["--two-pass", str(path)]) == 0
     assert (tmp_path / "report" / "figures" / "fig3.pdf").stat().st_size > 0
 
 
 def test_a_development_result_is_refused(tmp_path):
     path = tmp_path / "two_pass.json"
-    path.write_text(json.dumps(_c3b(stage="dev")))
+    path.write_text(json.dumps(_two_pass_result(stage="dev")))
     with pytest.raises(SystemExit, match="not a test-stage result"):
         fig3.load(path)
 
 
 def test_a_result_of_another_experiment_is_refused(tmp_path):
     path = tmp_path / "two_pass.json"
-    path.write_text(json.dumps({**_c3b(), "experiment": "fake_free_detection"}))
+    path.write_text(json.dumps({**_two_pass_result(), "experiment": "fake_free_detection"}))
     with pytest.raises(SystemExit, match="not a result of two_pass_prediction"):
         fig3.load(path)
 
