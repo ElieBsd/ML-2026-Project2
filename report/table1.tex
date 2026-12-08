@@ -9,7 +9,7 @@
   \centering
   \definecolor{pfa}{HTML}{D6604D}
   \providecommand{\tcell}[4]{\begin{tabular}[t]{@{}c@{}}\sbox0{\strut #2}\ifdim\wd0<4.6em\sbox0{\makebox[4.6em]{\strut #2}}\fi{\setlength{\fboxsep}{1.2pt}\colorbox{pfa!#1}{\usebox0}}\\[-2.5pt]{\fontsize{5.5}{6}\selectfont #3\enspace\textit{#4}}\end{tabular}}
-  \caption{False-acceptance rate $\Pfa$ (\%) at a target $\Pmiss$ of 5\,\%: threshold set on originals only, test templates judged once}
+  \caption{False-acceptance rate $\Pfa$ (\%) of fakes at a target $\Pmiss$ of 5\,\%. Threshold always set on originals only; test templates never used for a choice (Indigo 289--1440 by phone, 289--720 by scanner; Scantrust batch 11--50), judged once. Oracle rows are trained with fakes: references, not deployable tests}
   \label{tab:detection}
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}

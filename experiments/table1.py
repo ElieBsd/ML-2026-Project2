@@ -311,8 +311,10 @@ def render(blocks: list, by_c: dict, sources: dict) -> str:
             r"{\fontsize{5.5}{6}\selectfont #3\enspace\textit{#4}}\end{tabular}}"
         ),
         (
-            r"  \caption{False-acceptance rate $\Pfa$ (\%) at a target $\Pmiss$ of 5\,\%:"
-            r" threshold set on originals only, test templates judged once}"
+            r"  \caption{False-acceptance rate $\Pfa$ (\%) of fakes at a target $\Pmiss$ of 5\,\%."
+            r" Threshold always set on originals only; test templates never used for a choice"
+            r" (Indigo 289--1440 by phone, 289--720 by scanner; Scantrust batch 11--50),"
+            r" judged once. Oracle rows are trained with fakes: references, not deployable tests}"
         ),
         r"  \label{tab:detection}",
         r"  \footnotesize",
