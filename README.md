@@ -46,10 +46,7 @@ Rules we follow:
 - fakes of the test subsets are opened once, after the methods are frozen.
 
 ## Report
-The report is [`report/report.pdf`](report/report.pdf) (IEEE format), written in [`report/report.tex`](report/report.tex). Its figures (`report/figures/`), Table 1 (`report/table1.tex`) and every number it quotes (`report/numbers.md`) are generated from the result files by the scripts of `experiments/` (see [Reproduce](#reproduce)). To build the PDF:
-```bash
-cd report && latexmk -pdf report.tex
-```
+The report is [`report/report.pdf`](report/report.pdf) (IEEE format), written in [`report/report.tex`](report/report.tex). Its figures (`report/figures/`), Table 1 (`report/table1.tex`) and every number it quotes (`report/numbers.md`) are generated from the result files by the scripts of `experiments/` (see [Reproduce](#reproduce)).
 
 ## Setup
 Python 3.11. Clone with the full history (not a ZIP, not `--depth 1`: the test-stage scripts check that the `freeze_commit` of their config is a commit of the repository), then install:

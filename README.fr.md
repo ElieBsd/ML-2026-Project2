@@ -48,10 +48,7 @@ Règles que nous suivons :
 - les faux des sous-ensembles de test ne sont ouverts qu'une fois, après le gel des méthodes.
 
 ## Rapport
-Le rapport est [`report/report.pdf`](report/report.pdf) (format IEEE, en anglais), écrit dans [`report/report.tex`](report/report.tex). Ses figures (`report/figures/`), sa Table 1 (`report/table1.tex`) et chaque chiffre qu'il cite (`report/numbers.md`) sont produits à partir des fichiers de résultats par les scripts de `experiments/` (voir [Reproduire](#reproduire)). Pour compiler le PDF :
-```bash
-cd report && latexmk -pdf report.tex
-```
+Le rapport est [`report/report.pdf`](report/report.pdf) (format IEEE, en anglais), écrit dans [`report/report.tex`](report/report.tex). Ses figures (`report/figures/`), sa Table 1 (`report/table1.tex`) et chaque chiffre qu'il cite (`report/numbers.md`) sont produits à partir des fichiers de résultats par les scripts de `experiments/` (voir [Reproduire](#reproduire)).
 
 ## Installation
 Python 3.11. Cloner avec tout l'historique (pas un ZIP, pas `--depth 1` : les scripts de l'étape de test vérifient que le `freeze_commit` de leur config est un commit du repo), puis installer :
