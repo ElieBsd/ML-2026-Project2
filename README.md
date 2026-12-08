@@ -130,7 +130,7 @@ references/         project description and thesis
 Names follow one rule: the config `configs/<name>.yaml`, the script `experiments/<name>.py`, the result file `results/<name>_<hash>.json` and the field `"experiment"` inside it share the same name. The hash is the first 8 characters of the SHA-1 of the config text, so a result file always says which config wrote it. A result on test fakes ends in `_test.json`.
 
 ## Experiments
-Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scanner (about 14.5 GB); **all** = with the Indigo variability data too (about 44 GB). Time: the `seconds` field of the published file, on a MacBook with an Apple M2 chip (8 cores, 8 GB of memory), CPU only.
+Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scanner (about 14.5 GB); **all** = with the Indigo variability data too (about 44 GB). Time: duration of the run, on a MacBook with an Apple M2 chip (8 cores, 8 GB of memory), CPU only.
 
 | Script and config | In the report | Question | Published file | Data | Time |
 |---|---|---|---|---|---|
@@ -187,7 +187,7 @@ python scripts/download_data.py all
 ```
 Then run everything:
 ```bash
-bash scripts/reproduce.sh               # about 1 h on an Apple M2 laptop
+bash scripts/reproduce.sh               # about 1 h 10 min on an Apple M2 laptop
 bash scripts/reproduce.sh --with-cnn    # with the CNN oracle, about 10 h more
 ```
 What the script does, in order, stopping at the first error:
@@ -196,13 +196,13 @@ What the script does, in order, stopping at the first error:
 3. runs the test stage, each with `--stage test`: `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes` (and `cnn_oracle` with `--with-cnn`);
 4. runs `announced_tests`, which reads the test results;
 5. compares each result file with its copy in `published_results/` (`scripts/compare_results.py`);
-6. redraws the figures, Table 1 and `report/numbers.md` from the new result files.
+6. redraws the figures, Table 1 and `report/numbers.md` from the new result files (without `--with-cnn`, the CNN rows of Table 1 come from the published CNN result).
 
-What to expect: every result file is the same as its published copy, except the fields `git` (commit of the run) and `seconds` (its duration), which only trace the run. A few published files record the file names of the run they read (`sources` of `announced_tests`, the logistic reference of `cnn_oracle`): the script leaves those out of the comparison.
+What to expect: every result file is the same as its published copy, except the fields `git` (commit of the run) and `seconds` (its duration), which only trace the run. A few published files record the file names of the run they read (`sources` of `announced_tests`, the logistic reference of `cnn_oracle`): the script leaves those out of the comparison. On another machine, the last digits of a few values may differ; the comparison accepts these and lists any larger difference.
 
 Notes:
 - The test stage was run once, after the methods were frozen (`freeze_commit` in each config): on 2026-11-25, and on 2026-12-05 for the CNN, at the commit given in the `git` field of each `_test.json`. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
-- The CNN is not in the quick path. Its test stage trains 48 networks from scratch (the chosen variant, 3 seeds, every training set), about 10 h on the CPU of an Apple M2 laptop (4 threads); the `seconds` field of its published file counts only the last session of a run that was paused and resumed (`--until HH:MM`, see `experiments/cnn_oracle.py`). Its development stage, which chose the variant written in `configs/cnn_oracle.yaml`, trained networks for about 21 h and is not needed to reproduce the test. Before it reloads a saved network, `cnn_oracle` checks the hash of its own code and of `cdpbpc.baselines.cnn`. On 2026-12-05, before the rename, the published CNN result was reproduced identically in a clean clone, with one of the 48 networks retrained and the others reloaded.
+- The CNN is not in the quick path. Its test stage trains 48 networks from scratch (the chosen variant, 3 seeds, every training set), about 10 h on the CPU of an Apple M2 laptop (4 threads). Its development stage, which chose the variant written in `configs/cnn_oracle.yaml`, trained networks for about 21 h and is not needed to reproduce the test. Before it reloads a saved network, `cnn_oracle` checks the hash of its own code and of `cdpbpc.baselines.cnn`.
 - Seeds are fixed in each config and derived from names of conditions, never from file names: renaming a script does not change any number.
 
 ## References

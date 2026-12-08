@@ -132,7 +132,7 @@ references/         description du projet et thèse
 Les noms suivent une règle : la config `configs/<nom>.yaml`, le script `experiments/<nom>.py`, le fichier de résultats `results/<nom>_<hash>.json` et le champ `"experiment"` qu'il contient portent le même nom. Le hash est formé des 8 premiers caractères du SHA-1 du texte de la config : un fichier de résultats dit toujours quelle config l'a écrit. Un résultat sur les faux de test finit par `_test.json`.
 
 ## Expériences
-Données : **S** = Scantrust (0,5 Go) ; **S+M+Sc** = Scantrust, Indigo mobile et scanner (environ 14,5 Go) ; **all** = avec en plus les données de variabilité Indigo (environ 44 Go). Durée : le champ `seconds` du fichier publié, sur un MacBook à puce Apple M2 (8 cœurs, 8 Go de mémoire), CPU seulement.
+Données : **S** = Scantrust (0,5 Go) ; **S+M+Sc** = Scantrust, Indigo mobile et scanner (environ 14,5 Go) ; **all** = avec en plus les données de variabilité Indigo (environ 44 Go). Durée : durée du lancement, sur un MacBook à puce Apple M2 (8 cœurs, 8 Go de mémoire), CPU seulement.
 
 | Script et config | Dans le rapport | Question | Fichier publié | Données | Durée |
 |---|---|---|---|---|---|
@@ -189,7 +189,7 @@ python scripts/download_data.py all
 ```
 Puis tout lancer :
 ```bash
-bash scripts/reproduce.sh               # environ 1 h sur un portable Apple M2
+bash scripts/reproduce.sh               # environ 1 h 10 min sur un portable Apple M2
 bash scripts/reproduce.sh --with-cnn    # avec l'oracle CNN, environ 10 h de plus
 ```
 Ce que fait le script, dans l'ordre, en s'arrêtant à la première erreur :
@@ -198,13 +198,13 @@ Ce que fait le script, dans l'ordre, en s'arrêtant à la première erreur :
 3. lance l'étape de test, chacune avec `--stage test` : `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes` (et `cnn_oracle` avec `--with-cnn`) ;
 4. lance `announced_tests`, qui lit les résultats de test ;
 5. compare chaque fichier de résultats à sa copie dans `published_results/` (`scripts/compare_results.py`) ;
-6. redessine les figures, la Table 1 et `report/numbers.md` à partir des nouveaux fichiers de résultats.
+6. redessine les figures, la Table 1 et `report/numbers.md` à partir des nouveaux fichiers de résultats (sans `--with-cnn`, les lignes CNN de la Table 1 viennent du résultat CNN publié).
 
-À quoi s'attendre : chaque fichier de résultats est identique à sa copie publiée, sauf les champs `git` (commit du lancement) et `seconds` (sa durée), qui ne font que tracer le lancement. Quelques fichiers publiés notent les noms des fichiers qu'ils ont lus (`sources` de `announced_tests`, la référence logistique de `cnn_oracle`) : le script les laisse hors de la comparaison.
+À quoi s'attendre : chaque fichier de résultats est identique à sa copie publiée, sauf les champs `git` (commit du lancement) et `seconds` (sa durée), qui ne font que tracer le lancement. Quelques fichiers publiés notent les noms des fichiers qu'ils ont lus (`sources` de `announced_tests`, la référence logistique de `cnn_oracle`) : le script les laisse hors de la comparaison. Sur une autre machine, les derniers chiffres de quelques valeurs peuvent différer ; la comparaison les accepte et liste tout écart plus grand.
 
 Remarques :
 - L'étape de test a été lancée une fois, après le gel des méthodes (`freeze_commit` dans chaque config) : le 2026-11-25, et le 2026-12-05 pour le CNN, au commit donné par le champ `git` de chaque `_test.json`. Un lancement `--stage test` refuse de démarrer si son `_test.json` existe déjà : partir d'un `results/` vide.
-- Le CNN n'est pas dans le chemin rapide. Son étape de test entraîne 48 réseaux à partir de zéro (la variante choisie, 3 seeds, chaque jeu d'entraînement), environ 10 h sur le CPU d'un portable Apple M2 (4 threads) ; le champ `seconds` de son fichier publié ne compte que la dernière séance d'un lancement mis en pause puis repris (`--until HH:MM`, voir `experiments/cnn_oracle.py`). Son étape de développement, qui a choisi la variante écrite dans `configs/cnn_oracle.yaml`, a entraîné des réseaux pendant environ 21 h et n'est pas nécessaire pour reproduire le test. Avant de recharger un réseau sauvegardé, `cnn_oracle` vérifie le hash de son propre code et de `cdpbpc.baselines.cnn`. Le 2026-12-05, avant le renommage, le résultat CNN publié a été reproduit à l'identique dans un clone propre, avec un des 48 réseaux réentraîné et les autres rechargés.
+- Le CNN n'est pas dans le chemin rapide. Son étape de test entraîne 48 réseaux à partir de zéro (la variante choisie, 3 seeds, chaque jeu d'entraînement), environ 10 h sur le CPU d'un portable Apple M2 (4 threads). Son étape de développement, qui a choisi la variante écrite dans `configs/cnn_oracle.yaml`, a entraîné des réseaux pendant environ 21 h et n'est pas nécessaire pour reproduire le test. Avant de recharger un réseau sauvegardé, `cnn_oracle` vérifie le hash de son propre code et de `cdpbpc.baselines.cnn`.
 - Les seeds sont fixées dans chaque config et dérivées des noms des conditions, jamais des noms de fichiers : renommer un script ne change aucun chiffre.
 
 ## Références

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rerun every experiment behind a number of the report and compare each result file with
-# its copy in published_results/ (all fields but "git" and "seconds").
+# its copy in published_results/ (all fields but "git" and "seconds"; numbers that differ
+# only in their last digits are accepted, see scripts/compare_results.py).
 #
 # Without data (--without-data): copy published_results/ into results/, redraw the
 # figures, Table 1 and report/numbers.md from it, and check that they are the versioned
@@ -15,7 +16,9 @@
 # exists in results/. Start from an empty results/ folder.
 #
 # Usage:
-#     bash scripts/reproduce.sh              # about 1 h on an Apple M2 laptop, without the CNN
+#     bash scripts/reproduce.sh              # about 1 h 10 min on an Apple M2 laptop, without the CNN
+#                                            # (Table 1 then takes the CNN rows from the
+#                                            # published CNN result)
 #     bash scripts/reproduce.sh --with-cnn   # adds the CNN oracle (test stage, about 10 h more)
 #     bash scripts/reproduce.sh --without-data   # figures and tables only, a few seconds
 # Stops at the first error. Then redraws the figures, Table 1 and report/numbers.md.
@@ -142,14 +145,23 @@ for name in "${TEST[@]}"; do
         check "$(result_of "$name" _test)"
     fi
 done
-# the names and commits of the files it read
-check "$(result_of announced_tests "")" "sources.*.file" "sources.*.git"
+# the names of the files it read
+check "$(result_of announced_tests "")" "sources.*.file"
 
-# 5. Figures, Table 1 and the numbers of the report, from the new result files.
+# 5. Without --with-cnn, the CNN rows of Table 1 come from the published CNN result.
+if [ "$WITH_CNN" = 0 ]; then
+    cnn="$(result_of cnn_oracle _test)"
+    if [ ! -e "results/$cnn" ]; then
+        echo "== CNN not rerun: published_results/$cnn copied into results/ for Table 1"
+        cp "published_results/$cnn" "results/$cnn"
+    fi
+fi
+
+# 6. Figures, Table 1 and the numbers of the report, from the new result files.
 draw results
 
 if [ "$failed" = 1 ]; then
-    echo "some result files differ from their published copy (see above)"
+    echo "some result files differ from their published copy beyond rounding (see above)"
     exit 1
 fi
 echo "every result file matches its published copy"

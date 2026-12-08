@@ -100,7 +100,7 @@ def test_main_writes_both_readings(monkeypatch, tmp_path):
         "scantrust: {unique_pool: [1, 3500]}\nmap_ring: 1\nmap_ring_with_frame: 2\n"
     )
     assert nf.main(["--config", str(config)]) == 0
-    (out,) = (tmp_path / "results").glob("noise_sources_noframe_*.json")
+    (out,) = (tmp_path / "results").glob("noise_sources_no_frame_*.json")
     res = json.loads(out.read_text())
     assert res["experiment"] == "noise_sources_no_frame" and res["config"]["seed"] == 0
     for key in ("batch", "unique_pool"):

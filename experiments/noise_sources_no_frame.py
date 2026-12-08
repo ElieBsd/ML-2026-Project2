@@ -28,7 +28,7 @@ No fake is read: only originals (checked in their metadata) and the digital temp
 
 Usage:
     python -m experiments.noise_sources_no_frame --config configs/noise_sources_no_frame.yaml
-Writes results/noise_sources_noframe_<config hash>.json.
+Writes results/noise_sources_no_frame_<config hash>.json.
 """
 
 import argparse
@@ -181,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     out = (
         ROOT
         / "results"
-        / f"noise_sources_noframe_{hashlib.sha1(text.encode()).hexdigest()[:8]}.json"
+        / f"noise_sources_no_frame_{hashlib.sha1(text.encode()).hexdigest()[:8]}.json"
     )
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(_round(result, 5), indent=1))
