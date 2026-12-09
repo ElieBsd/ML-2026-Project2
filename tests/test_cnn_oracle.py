@@ -406,7 +406,7 @@ def _built(monkeypatch, stage, seed=0, cfg=None):
     return cnn_oracle.build(cfg or _cfg(Path("x")), stage)
 
 
-def test_only_the_rows_of_table_1_are_computed(monkeypatch):
+def test_only_the_rows_of_table_2_are_computed(monkeypatch):
     conds, cells, skipped, tables = _built(monkeypatch, "dev")
     rows = {}
     for c in cells:

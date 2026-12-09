@@ -782,7 +782,7 @@ Realized P_miss (target 5 %) of the threshold the 3x3 model gives the centered s
 
 ## Paired tests announced before the test stage
 
-Exact McNemar test on the fakes of the phones (one image per template), paired Wilcoxon test on the P_fa per template of Scantrust batch. P-values without correction; the last column applies a Bonferroni correction over all of them. Rates are rounded from the stored values: a rate whose second decimal is 5 can round one unit away from Table 1 (17.35: 17.4 here, 17.3 there).
+Exact McNemar test on the fakes of the phones (one image per template), paired Wilcoxon test on the P_fa per template of Scantrust batch. P-values without correction; the last column applies a Bonferroni correction over all of them. Rates are rounded from the stored values: a rate whose second decimal is 5 can round one unit away from Table 2 (17.35: 17.4 here, 17.3 there).
 
 | comparison | test | target P_miss | P_fa first / second | units | p-value | p < 0.05 / 8 |
 |---|---|---|---|---|---|---|

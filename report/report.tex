@@ -63,7 +63,7 @@
       \bodypagelimit}{Cut text until the body ends by page \bodypagelimit.}%
   \fi}
 
-% Appendix limit: the text of the appendix (AI use, complete captions, notes of Table 1)
+% Appendix limit: the text of the appendix (AI use, complete captions, notes of Table 2)
 % must end by page 6, the last page, with the canvas table at its bottom. Same
 % mechanism as the body check; the label is for the budget script.
 \newcommand{\appendixpagelimit}{6}
@@ -79,7 +79,7 @@
     \appendixpagelimit).}%
   \ifnum\appendixendpage>\appendixpagelimit\relax
     \PackageError{report}{The text of the appendix ends on page \appendixendpage, after
-      page \appendixpagelimit}{Shorten the AI use section until the notes of Table 1 end
+      page \appendixpagelimit}{Shorten the AI use section until the notes of Table 2 end
       by page \appendixpagelimit.}%
   \fi}
 
@@ -206,7 +206,7 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
   \label{fig:twopass}
 \end{figure}}{}
 
-\input{table1}
+\input{table2}
 % budget: results-c 305
 \reserved{305}{Results, Fig.~\ref{fig:twopass} and Table~\ref{tab:detection}: the thesis
   result reproduces at a fixed operating point; it fails on the Samsung with one capture
@@ -361,7 +361,7 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
     to flip more than the originals in the three classes above 0.5; below 0.7 the
     prediction mostly overestimates the gap.
 
-\medskip\noindent\textbf{Table~\ref{tab:detection}.} \tableonenotes\par}
+\medskip\noindent\textbf{Table~\ref{tab:detection}.} \tabletwonotes\par}
 \InsertMark{appendixend}{reached}\label{appendix-end}
 
 \end{document}

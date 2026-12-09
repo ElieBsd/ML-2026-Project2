@@ -1,4 +1,4 @@
-"""Table 1 of the report: which test against which attacker, at the operating point.
+"""Table 2 of the report: which test against which attacker, at the operating point.
 
 P_fa at a target P_miss of 5 %, with the threshold set on originals only (conformal
 threshold) and the test blocks judged once. Each cell gives P_fa in %, then on a second
@@ -26,7 +26,7 @@ Rows (12):
   (unique_cdp).
 
 The note under the table says how to read it. The complete notes, defined in the same
-file as \tableonenotes for the appendix of the report, also give, read from the same
+file as \tabletwonotes for the appendix of the report, also give, read from the same
 results: the plain otsu attack of Scantrust batch and Scantrust unique (not in the
 columns), the widest interval of the scanner columns, the values of C chosen for the
 logistic regression, and the CNN cells where no seed left chance level.
@@ -41,8 +41,8 @@ brackets. A CNN cell is marked when every network behind it ended with a validat
 above CHANCE_LOSS (ln 2 = 0.693 is the loss of a network that answers 1/2 to every image).
 
 Usage:
-    python -m experiments.table1
-Writes report/table1.tex (a full-width table, input by report/report.tex).
+    python -m experiments.table2
+Writes report/table2.tex (a full-width table, input by report/report.tex).
 """
 
 import argparse
@@ -403,7 +403,7 @@ def render(blocks: list, facts: dict, sources: dict) -> str:
     """
     best = best_fake_free(blocks[:2])
     lines = [
-        "% Written by experiments/table1.py from the test-stage results:",
+        "% Written by experiments/table2.py from the test-stage results:",
         *(f"%   {name}: git {git}" for name, git in sources.items()),
         r"\begin{table*}[t]",
         r"  \centering",
@@ -507,11 +507,11 @@ def render(blocks: list, facts: dict, sources: dict) -> str:
         r"\end{table*}",
         "",
     ]
-    # The complete notes go to the appendix: report.tex places \tableonenotes there, with a
+    # The complete notes go to the appendix: report.tex places \tabletwonotes there, with a
     # line break before each group of notes, since space is not counted there.
     for start in NOTE_BREAKS:
         notes = notes.replace(f" {start}", rf"\newline {start}", 1)
-    return "\n".join([rf"\newcommand{{\tableonenotes}}{{{notes}}}", *lines])
+    return "\n".join([rf"\newcommand{{\tabletwonotes}}{{{notes}}}", *lines])
 
 
 def short_note(blocks: list, facts: dict) -> str:
@@ -585,7 +585,7 @@ def default_path(name: str) -> Path | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Table 1 from the test-stage results")
+    parser = argparse.ArgumentParser(description="Table 2 from the test-stage results")
     for name, experiment in SOURCES.items():
         parser.add_argument(f"--{name}", type=Path, help=f"{experiment} test-stage result")
     args = parser.parse_args(argv)
@@ -599,7 +599,7 @@ def main(argv: list[str] | None = None) -> int:
         sources[path.name] = results[name]["git"]
         print(f"{path.name}: git {results[name]['git']}")
     blocks, facts = build(results)
-    out = ROOT / "report" / "table1.tex"
+    out = ROOT / "report" / "table2.tex"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render(blocks, facts, sources))
     print(f"written to {out.relative_to(ROOT)}")

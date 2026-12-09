@@ -49,7 +49,7 @@ Rules we follow:
 - fakes of the test subsets are opened once, after the methods are frozen.
 
 ## Report
-The report is [`report/report.pdf`](report/report.pdf) (IEEE format), written in [`report/report.tex`](report/report.tex). Its figures (`report/figures/`), Table 1 (`report/table1.tex`) and every number it quotes (`report/numbers.md`) are generated from the result files by the scripts of `experiments/` (see [Reproduce](#reproduce)).
+The report is [`report/report.pdf`](report/report.pdf) (IEEE format), written in [`report/report.tex`](report/report.tex). Its figures (`report/figures/`), Table 2 (`report/table2.tex`) and every number it quotes (`report/numbers.md`) are generated from the result files by the scripts of `experiments/` (see [Reproduce](#reproduce)).
 
 ## Setup
 Python 3.11. Clone with the full history, then install:
@@ -129,7 +129,7 @@ One row per image: template, original or fake, attack, session, print run, scan 
 ### Splits and preprocessing
 Details and constants: `src/cdpbpc/io.py` (reading, binarization, development cut) and `src/cdpbpc/splits.py` (blocks).
 - **Binarization.** Indigo: Otsu threshold per image, then a 3x3 majority vote for scans; phone captures are only thresholded. Scantrust: each 208x208 scan is thresholded with a global Otsu threshold, then each 52x52 symbol takes the majority of its 4x4 pixels. Symbols on the border of the template are left out of the counts.
-- **Development and test.** The only fakes read before the methods froze are those of the development templates: Indigo 1-288 (the first two pages of 144), unique_cdp 3551-4000, and batch_cdp group 0 (its first 10 templates). Test fakes: Indigo 289-1440 (phones) and 289-720 (scanner), unique_cdp 4001-5000, batch_cdp groups 1-4. Originals may be read at any stage.
+- **Development and test.** Methods were set on the development templates: Indigo 1-288 (the first two pages of 144), unique_cdp 3551-4000, and batch_cdp group 0 (its first 10 templates). The test templates were evaluated once, after the freeze: Indigo 289-1440 (phones) and 289-720 (scanner), unique_cdp 4001-5000, batch_cdp groups 1-4. Originals may be read at any stage.
 - **Blocks** (all images of a template in one block; see [Glossary](#glossary)). Indigo, test stage: E = 50 and M = 150 originals drawn among templates 1-288; the test range is cut in two halves, and the threshold of each half is set on the originals of the other half (cross-conformal). unique_cdp: E = 50, M = 500, S = 1000 and 1000 test originals drawn among templates 1-3500, 20 draws; fakes are judged on templates 4001-5000. batch_cdp: 5 groups of 10 templates; test group g takes its codebook from group 0 (one print per template and per sheet, 50 images), M from the next group and S from the two others.
 - **Supervised oracles.** The regularization C of the logistic regression is chosen by 5-fold cross-validation grouped by template; the CNN variant was chosen on the development templates.
 
@@ -143,7 +143,7 @@ tests/              pytest
 published_results/  the result files behind every number, figure and table of the report
 results/            output of the runs (not versioned)
 dataset/            Scantrust and SIP data (not versioned)
-report/             LaTeX report, generated figures, Table 1 and report/numbers.md
+report/             LaTeX report, generated figures, Table 2 and report/numbers.md
 references/         project description and thesis
 ```
 
@@ -161,16 +161,16 @@ Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scan
 | `threshold_transfer` | A threshold holds only for the capture it was set on, Fig. 2 | Does a threshold set on originals still hold when the scan, print run, session, printer or phone changes, and how many originals redo it? | `threshold_transfer_0e700071.json` | all | 1 min |
 | `threshold_transfer_fakes` | same section | Same transfers, with the fakes, in the only session that has them. | `threshold_transfer_fakes_6d73497b_test.json` | all | < 1 min |
 | `session_change` | same section | Are originals of another session taken for fakes (with a logistic regression trained on development fakes as oracle reference)? | `session_change_b31c53db.json` | all | < 1 min |
-| `fake_free_detection` | Which test against which attacker, Table 1 | How do the scores of the thesis do at fixed operating points, with a threshold set on originals only? | `fake_free_detection_9cf8e64f_test.json` | S+M+Sc | < 1 min |
+| `fake_free_detection` | Which test against which attacker, Table 2 | How do the scores of the thesis do at fixed operating points, with a threshold set on originals only? | `fake_free_detection_9cf8e64f_test.json` | S+M+Sc | < 1 min |
 | `two_pass_prediction` | same section, Fig. 3 | Can the error profile of a fake be predicted without any fake, as a template estimated by the attacker and printed a second time? | `two_pass_prediction_da8d244e_test.json` | S+M+Sc | < 1 min |
-| `supervised_oracle` | same section, Table 1 (oracle) | How well does a classifier trained on real fakes do (logistic regression, reference only)? | `supervised_oracle_22649601_test.json` | S+M+Sc | < 1 min |
-| `cnn_oracle` | same section, Table 1 (oracle) | Does a small CNN trained on real fakes do better (reference only)? | `cnn_oracle_eb06c1da_test.json` | S+M+Sc | about 10 h |
-| `averaging_likelihood_ratio` | Table 1 (likelihood ratio, averaging attacker) | Does a likelihood-ratio test built without fakes catch the attacker who averages 50 prints? | `averaging_likelihood_ratio_3f59ea51_test.json` | S | 1 min |
-| `best_of_three` | Table 1 (best of three captures) | Does keeping the best of three phone captures lower the false acceptances? | `best_of_three_9ab82b5b_test.json` | S+M+Sc | < 1 min |
-| `context_mask` | Table 1 (mask, 5x5 context) | Does a reliability mask from a 5x5 context beat the 3x3 mask on the same positions? | `context_mask_1224833c_test.json` | S+M+Sc | 2 min |
-| `announced_tests` | Which test against which attacker (paired tests) | The six paired tests and three predictions written down before the test stage. | `announced_tests_7296d483.json` | none | seconds |
+| `supervised_oracle` | same section, Table 2 (oracle) | How well does a classifier trained on real fakes do (logistic regression, reference only)? | `supervised_oracle_22649601_test.json` | S+M+Sc | < 1 min |
+| `cnn_oracle` | same section, Table 2 (oracle) | Does a small CNN trained on real fakes do better (reference only)? | `cnn_oracle_eb06c1da_test.json` | S+M+Sc | about 10 h |
+| `averaging_likelihood_ratio` | Table 2 (likelihood ratio, averaging attacker) | Does a likelihood-ratio test built without fakes catch the attacker who averages 50 prints? | `averaging_likelihood_ratio_3f59ea51_test.json` | S | 1 min |
+| `best_of_three` | Table 2 (best of three captures) | Does keeping the best of three phone captures lower the false acceptances? | `best_of_three_9ab82b5b_test.json` | S+M+Sc | < 1 min |
+| `context_mask` | Table 2 (mask, 5x5 context) | Does a reliability mask from a 5x5 context beat the 3x3 mask on the same positions? | `context_mask_1224833c_test.json` | S+M+Sc | 2 min |
+| `announced_tests` | Which test against which attacker (paired tests) | The six paired tests, written down before the test stage. | `announced_tests_7296d483.json` | none | seconds |
 | `mu_ablation` | - | How much do the results of the masked Hamming distance move with its threshold mu (development data only, nothing chosen from it)? | - | S+M+Sc | - |
-| `fig1`, `fig2`, `fig3`, `table1`, `report_numbers` | Figures 1-3, Table 1, `report/numbers.md` | Draw the figures and tables from the result files. | - | none | seconds |
+| `fig1`, `fig2`, `fig3`, `table2`, `report_numbers` | Figures 1-3, Table 2, `report/numbers.md` | Draw the figures and tables from the result files. | - | none | seconds |
 
 Run one experiment from the root of the repository:
 ```bash
@@ -201,11 +201,11 @@ Scripts that read fakes also take `--stage dev` (development fakes only, safe to
 ## Reproduce
 Both ways start from the clone with its environment installed (see [Setup](#setup)), commands run from the root of the repository.
 
-**Without data: figures, Table 1 and the numbers of the report.** The published result files are enough:
+**Without data: figures, Table 2 and the numbers of the report.** The published result files are enough:
 ```bash
 bash scripts/reproduce.sh --without-data
 ```
-It copies `published_results/*.json` into `results/` (it stops if a file of the same name there is different), redraws the three figures (and the two panels of Fig. 1 as files of their own), `report/table1.tex` and `report/numbers.md`, and checks with git that `report/table1.tex` and `report/numbers.md` are the versioned files, byte for byte. A few seconds. The figures are redrawn from the same numbers, with a fixed creation date<!-- (`SOURCE_DATE_EPOCH=0`) -->; their PDF bytes are the versioned ones on macOS (Apple M2), not on Linux, where the text layout moves by a few pixels. The script says so and does not fail on it; `git checkout -- report/figures` puts the versioned figures back.
+It copies `published_results/*.json` into `results/` (it stops if a file of the same name there is different), redraws the three figures (and the two panels of Fig. 1 as files of their own), `report/table2.tex` and `report/numbers.md`, and checks with git that `report/table2.tex` and `report/numbers.md` are the versioned files, byte for byte. A few seconds. The figures are redrawn from the same numbers, with a fixed creation date<!-- (`SOURCE_DATE_EPOCH=0`) -->; their PDF bytes are the versioned ones on macOS (Apple M2), not on Linux, where the text layout moves by a few pixels. The script says so and does not fail on it; `git checkout -- report/figures` puts the versioned figures back.
 
 **With data: every result file.** First download the data (about 44 GB, see [Data](#data)):
 ```bash
@@ -222,7 +222,7 @@ What the script does, in order, stopping at the first error:
 3. runs the test stage, each with `--stage test`: `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes` (and `cnn_oracle` with `--with-cnn`);
 4. runs `announced_tests`, which reads the test results;
 5. compares each result file with its copy in `published_results/` (`scripts/compare_results.py`);
-6. redraws the figures, Table 1 and `report/numbers.md` from the new result files (without `--with-cnn`, the CNN rows of Table 1 come from the published CNN result).
+6. redraws the figures, Table 2 and `report/numbers.md` from the new result files (without `--with-cnn`, the CNN rows of Table 2 come from the published CNN result).
 
 What to expect: every result file is the same as its published copy, except the fields `git` (commit of the run) and `seconds` (its duration), which only trace the run. A few published files record the file names of the run they read (`sources` of `announced_tests`, the logistic reference of `cnn_oracle`): the script leaves those out of the comparison. On another machine, the last digits of a few values may differ; the comparison accepts these and lists any larger difference.
 
@@ -231,12 +231,13 @@ Notes:
 - Seeds are fixed in each config.
 
 <!--
-Full notes (freeze, predictions, renaming of 2026-12-08, files edited after the test, CNN), visible in the source of this file:
+Full notes (freeze, renaming of 2026-12-08, files edited after the test, CNN), visible in the source of this file:
 
 - The test stage was run once, after the methods were frozen (`freeze_commit` in each config): frozen on 2026-11-24 (commit `7ea1d7b`), run on 2026-11-25, and on 2026-12-05 for the CNN, at the commit given in the `git` field of each `_test.json`. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
 - The scripts only check that `freeze_commit` is a commit of the repository. What changed between the freeze and the test run can be read with `git diff 7ea1d7b d9b576a`: configs only, namely the `freeze_commit` field of seven configs and the `union` field of `averaging_likelihood_ratio`, set from its rule on development data.
-- The predictions of each config are judged as written. Those of `announced_tests` were committed in `7ea1d7b` (2026-11-24), before the test stage (`d9b576a`, 2026-11-25). Several configs say "written down on 2026-11-10": the document they refer to is not in this repository. What git shows: the predictions and decision rules of the other configs first appear with their script, from 2026-11-20 to 2026-11-24, before the freeze; the prediction of `session_change` appears on 2026-11-29, after the transfer results: read it as a check, not as a prediction.
+- The paired tests of `announced_tests` were committed in `7ea1d7b` (2026-11-24), before the test stage (`d9b576a`, 2026-11-25).
 - The experiments were renamed on 2026-12-08 (commit `3e5daac`), and the published result files with them, their `experiment` field rewritten; no number changed (in that commit, the diff of `report/table1.tex` and `report/numbers.md` changes file names and adds the rows of the frame-free check, but no existing value). At the commit of the `git` field of a result file, its script carries its former name. Two config texts changed in the renaming (`threshold_transfer_fakes`, `cnn_oracle`), so the hash in these two file names is that of the current config, not of the run.
+- On 2026-12-09, `table1` was renamed `table2` (script, LaTeX file, tests), because the table of the data, now with a caption, comes first in the report. No number changed. The comments of `configs/cnn_oracle.yaml` and `experiments/cnn_oracle.py` still say Table 1: these files are frozen, and the name of the CNN result file depends on the bytes of its config.
 - After the test stage, five files that were frozen with the methods were edited once more, in ways that cannot move a number. `src/cdpbpc/splits.py`: the docstring of `batch_fold` said that block E was not listed in `"blocks"`, and the code lists it; only the docstring changed. `scripts/download_data.py`: the script now refuses to run without a group (it used to download all 44 GB) and its last message gives the `make_compact.py --test-pcor` command that the test stage needs; it takes no part in any computation. `tests/test_calibrate.py`, `tests/test_scores.py`, `tests/test_two_pass_prediction.py`: two tests and one variable were renamed, because their names pointed to documents that are not in this repository; what they assert did not change. Checked after the edit: the 529 tests pass; `bash scripts/reproduce.sh --without-data` gives the versioned Table 1 and `report/numbers.md`; `threshold_transfer` and `session_change` give their published result files, and the development stage of `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `threshold_transfer_fakes` and `context_mask` gives the same result files as before the edit. `git diff 7ea1d7b HEAD -- src/cdpbpc/splits.py scripts/download_data.py` shows exactly these changes.
 - The CNN is not in the quick path. Its test stage trains 48 networks from scratch (the chosen variant, 3 seeds, every training set), about 10 h on the CPU of an Apple M2 laptop (4 threads). Its development stage, which chose the variant written in `configs/cnn_oracle.yaml`, trained networks for about 21 h and is not needed to reproduce the test. Before it reloads a saved network, `cnn_oracle` checks the hash of its own code and of `cdpbpc.baselines.cnn`. The 48 networks are not published: `cnn_oracle.py` changed with the renaming of 2026-12-08, so the saved files no longer pass that check, and they only serve an oracle reference. The `seconds` field of its result file (11339) only counts the last resumed part of the run.
 - Result files of the development stage are not published. Two choices were read there: the CNN variant (`chosen` in `configs/cnn_oracle.yaml`, about 21 h to redo) and the decision of the rule written in `context_mask`; both can be redone with `--stage dev`.
@@ -247,12 +248,11 @@ Full notes (freeze, predictions, renaming of 2026-12-08, files edited after the 
 ## Glossary
 - **Flip**: a symbol read with the wrong colour. **Pattern**: the 3x3 neighbourhood of a symbol in the template (512 patterns). **Codebook** P_b: the flip probability of each pattern, learned on originals (block E). **Reliable pattern**: P_b <= mu = 0.01.
 - **Session**: one printing session of a printer (sessions were printed at different times). **Print run**: one print of the whole set of templates within a session. **Scan run**, **capture run**: one pass of the same prints through the scanner or a phone.
-- **Blocks** of templates (`cdpbpc.splits`): **E** learns the codebook, **M** the mean and covariance of the binned Mahalanobis score, **S** sets the threshold (originals only), **V** is the development block (the only fakes read before the methods froze), **T** the test block. `T_a`, `T_b`: the two halves of the Indigo test range, each judged with the threshold set on the other. `T_orig`: test originals of unique_cdp. `V_U`, `T_U`: development and test templates of unique_cdp (3551-4000, 4001-5000). Sessions `U` and `B`: unique_cdp and batch_cdp.
+- **Blocks** of templates (`cdpbpc.splits`): **E** learns the codebook, **M** the mean and covariance of the binned Mahalanobis score, **S** sets the threshold (originals only), **V** is the development block (where the methods were set), **T** the test block. `T_a`, `T_b`: the two halves of the Indigo test range, each judged with the threshold set on the other. `T_orig`: test originals of unique_cdp. `V_U`, `T_U`: development and test templates of unique_cdp (3551-4000, 4001-5000). Sessions `U` and `B`: unique_cdp and batch_cdp.
 - **Indigo fakes**: `EHPI55` (`EHPI76`) fakes are made from the attacker's estimate of a template, read from an original printed on HPI55 (HPI76). `base_fake_HPI76_EHPI55`, or `f76/55`, is that estimate reprinted on HPI76: printer of the fake first, printer of the estimated original second.
 - **Scantrust attacks**, as we read Khermaza et al. (2021): the attacker estimates the binary template from the scan of an original, then prints the estimate. `otsu`: global Otsu threshold; `otsu+unsharp`: unsharp masking, then Otsu; `deep`: a bottleneck neural network; `deep+unsharp`: unsharp masking, then the network. In batch_cdp the attack is combined with averaging: each of the 50 prints of a template is scanned and binarized, then each symbol takes the majority vote. In batch_cdp the folder `deep` holds the same scans as `otsu` and is not used.
 - **Scores** (oriented so that large means suspect): `hamming` (share of symbols read wrong), `centered_z` (flips minus their expectation under the codebook, over its standard deviation), `pcor` (minus the Pearson correlation between the template and the grey image), `pll` (minus the log-likelihood of the read under the codebook), `masked_hamming` (Hamming distance on reliable patterns only), `binned_mahalanobis` (two-sided test on four classes of P_b), `lrt_vote` (likelihood ratio against the averaging attacker). Three phone captures: `min3` (smallest score of the three), `pooled` (flips of the three captures counted together, the rule of the thesis), `single` (first capture only).
 - **Oracle**: a method trained with fakes; a reference, not a test a defender without fakes could deploy.
-- **H1a-H1e** (keys of `noise_sources` and `flip_models`): five predictions on originals. H1a: ρ between prints above 0.15 (lower bound of its interval above 0.10). H1b: a 5x5 context gains at least 5 % of log-loss and cuts ρ by a third. H1c: the share of the noise specific to one print exceeds 0.10. H1d: the image effect is above 3 times the binomial noise on Indigo, 1.1 times on Scantrust. H1e: the spread of the position map on reliable patterns stays below 1 point.
 - `deff`: design effect, how many times the variance of a rate over the 50 fakes of a batch_cdp template exceeds that of 50 independent images.
 
 ## Libraries

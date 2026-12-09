@@ -4,7 +4,7 @@
 # only in their last digits are accepted, see scripts/compare_results.py).
 #
 # Without data (--without-data): copy published_results/ into results/, redraw the
-# figures, Table 1 and report/numbers.md from it, and check that Table 1 and
+# figures, Table 2 and report/numbers.md from it, and check that Table 2 and
 # report/numbers.md are the versioned ones, byte for byte. The figures are redrawn from the
 # same numbers; their PDF bytes match the versioned ones on macOS, not on every system
 # (the text layout can move by a few points), so a difference there is only reported.
@@ -21,11 +21,11 @@
 #
 # Usage:
 #     bash scripts/reproduce.sh              # about 1 h 10 min on an Apple M2 laptop, without the CNN
-#                                            # (Table 1 then takes the CNN rows from the
+#                                            # (Table 2 then takes the CNN rows from the
 #                                            # published CNN result)
 #     bash scripts/reproduce.sh --with-cnn   # adds the CNN oracle (test stage, about 10 h more)
 #     bash scripts/reproduce.sh --without-data   # figures and tables only, a few seconds
-# Stops at the first error. Then redraws the figures, Table 1 and report/numbers.md.
+# Stops at the first error. Then redraws the figures, Table 2 and report/numbers.md.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -50,7 +50,7 @@ result_of() {
 }
 
 draw() {  # draw <folder of result files read by report_numbers>
-    echo "== figures, Table 1, report/numbers.md"
+    echo "== figures, Table 2, report/numbers.md"
     # a fixed creation date makes the PDF files the same byte for byte from run to run
     export SOURCE_DATE_EPOCH=0
     $PY -m experiments.fig1
@@ -58,7 +58,7 @@ draw() {  # draw <folder of result files read by report_numbers>
     $PY -m experiments.flip_models --figure "results/$(result_of flip_models "")"
     $PY -m experiments.fig2
     $PY -m experiments.fig3
-    $PY -m experiments.table1
+    $PY -m experiments.table2
     $PY -m experiments.report_numbers --results "$1"
 }
 
@@ -76,12 +76,12 @@ if [ "$WITHOUT_DATA" = 1 ]; then
     done
     draw published_results
     if git rev-parse --git-dir > /dev/null 2>&1; then
-        if ! git diff --quiet -- report/table1.tex report/numbers.md; then
-            echo "report/table1.tex or report/numbers.md differ from the versioned ones:" >&2
-            git diff --stat -- report/table1.tex report/numbers.md >&2
+        if ! git diff --quiet -- report/table2.tex report/numbers.md; then
+            echo "report/table2.tex or report/numbers.md differ from the versioned ones:" >&2
+            git diff --stat -- report/table2.tex report/numbers.md >&2
             exit 1
         fi
-        echo "report/table1.tex and report/numbers.md are the versioned ones, byte for byte"
+        echo "report/table2.tex and report/numbers.md are the versioned ones, byte for byte"
         if git diff --quiet -- report/figures; then
             echo "the figures are the versioned ones, byte for byte"
         else
@@ -166,16 +166,16 @@ done
 # the names of the files it read
 check "$(result_of announced_tests "")" "sources.*.file"
 
-# 5. Without --with-cnn, the CNN rows of Table 1 come from the published CNN result.
+# 5. Without --with-cnn, the CNN rows of Table 2 come from the published CNN result.
 if [ "$WITH_CNN" = 0 ]; then
     cnn="$(result_of cnn_oracle _test)"
     if [ ! -e "results/$cnn" ]; then
-        echo "== CNN not rerun: published_results/$cnn copied into results/ for Table 1"
+        echo "== CNN not rerun: published_results/$cnn copied into results/ for Table 2"
         cp "published_results/$cnn" "results/$cnn"
     fi
 fi
 
-# 6. Figures, Table 1 and the numbers of the report, from the new result files.
+# 6. Figures, Table 2 and the numbers of the report, from the new result files.
 draw results
 
 if [ "$failed" = 1 ]; then

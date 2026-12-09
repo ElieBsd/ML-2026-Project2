@@ -776,7 +776,7 @@ def test_stage_lines(res: dict) -> list[str]:
                 "Wilcoxon test on the P_fa per template of Scantrust batch. P-values without "
                 "correction; the last column applies a Bonferroni correction over all of them. "
                 "Rates are rounded from the stored values: a rate whose second decimal is 5 can "
-                "round one unit away from Table 1 (17.35: 17.4 here, 17.3 there)."
+                "round one unit away from Table 2 (17.35: 17.4 here, 17.3 there)."
             ),
             "",
         ]
