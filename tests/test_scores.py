@@ -85,7 +85,7 @@ def test_masked_hamming_without_reliable_symbols_is_nan():
 # ----------------------------------------------------------------------------- classes, lrt
 
 
-def test_reliability_classes_follow_methods_7_2():
+def test_reliability_class_edges():
     p = np.array([0.0, 0.009, 0.01, 0.0499, 0.05, 0.15, 0.3, 0.5, 0.7, 0.9, 0.95, 1.0])
     np.testing.assert_array_equal(reliability_class(p), [0, 0, 1, 1, 2, 3, 4, 5, 6, 7, 7, 7])
     assert CLASS_EDGES_8 == (0.0, 0.01, 0.05, 0.15, 0.30, 0.50, 0.70, 0.90, 1.0)

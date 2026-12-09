@@ -39,7 +39,7 @@ def test_realized_p_miss_follows_the_beta_band():
     assert 0.86 < np.mean((realized >= lo) & (realized <= hi)) < 0.94
 
 
-def test_band_values_of_methods_md():
+def test_band_values_by_hand():
     lo, hi = p_miss_band(20, 0.05)
     assert (round(lo, 3), round(hi, 3)) == (0.003, 0.139)
     lo, hi = p_miss_band(100, 0.05)

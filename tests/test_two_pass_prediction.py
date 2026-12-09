@@ -81,9 +81,9 @@ def test_by_class_and_masked_values_equal_the_direct_symbol_by_symbol_computatio
     c2 = Condition(c.P, c.ids, c.t, c.t_hat, c.nf, c.Df, c.Lf, Do, Lo)
     r2 = compare(c2, 0.01, 50, np.random.default_rng(0), 50)
     o_flips = interior(c.t != o_reads)
-    averaging_likelihood_ratio = c.P[pattern_index(c.t)]
+    p_of_pattern = c.P[pattern_index(c.t)]
     for k, row in enumerate(r2["by_class"]):
-        m = reliability_class(averaging_likelihood_ratio) == k
+        m = reliability_class(p_of_pattern) == k
         if m.any():
             assert row["P_obs"] == pytest.approx(o_flips[m].mean())
     # per pattern: plain correlation of the two gaps, computed directly

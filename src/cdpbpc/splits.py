@@ -128,8 +128,9 @@ def batch_fold(group: int) -> dict:
     T = group 0. Deterministic, no seed.
 
     Returns {"groups": {block: [groups]}, "blocks": {block: template_ids},
-    "e_print_ids": print_ids of E}. E holds only 50 images of its group, so the group of
-    E is not listed in "blocks" with the others but is disjoint from them.
+    "e_print_ids": print_ids of E}. "blocks" lists the templates of every block, E
+    included, and they are disjoint. E uses only 50 images of its templates (one print per
+    template and per sheet): those of "e_print_ids".
     """
     if group == BATCH_DEV_GROUP:
         groups = {"E": [1], "M": [2], "S": [3, 4], "T": [0]}

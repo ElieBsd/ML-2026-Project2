@@ -252,6 +252,8 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    if not args.groups and not args.list:
+        parser.error("name the groups to download (see --list), or 'all' (about 44 GB)")
     groups = GROUPS if "all" in args.groups or not args.groups else args.groups
     unknown = [g for g in groups if g not in GROUPS]
     if unknown:
@@ -280,7 +282,10 @@ def main() -> None:
         sip_dir = "" if args.dir == DEFAULT_DIR else f" --sip-dir {sip_dest}"
         print(
             "\nNext step for the Indigo data: build the compact pack used by the experiments"
-            f" (about 0.5 GB, a few minutes):\n    python scripts/make_compact.py{sip_dir}"
+            " (about 0.5 GB, a few minutes), with the pcor score of the test fakes, which the"
+            " test stage needs:\n"
+            f"    python scripts/make_compact.py --test-pcor{sip_dir}\n"
+            "bash scripts/reproduce.sh runs this step itself when the data are in dataset/."
         )
 
 
