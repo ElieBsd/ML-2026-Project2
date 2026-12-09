@@ -1,3 +1,11 @@
+% Style controls for IEEEtran.bst (read through \bstctlcite in report.tex): "et al."
+% after the first author when an entry has more than 3 authors.
+@IEEEtranBSTCTL{BSTcontrol,
+  CTLuse_forced_etal       = "yes",
+  CTLmax_names_forced_etal = "3",
+  CTLnames_show_etal       = "1"
+}
+
 % Entries marked "check" were not compared with the publication yet.
 
 @phdthesis{tutt2025thesis,
@@ -101,7 +109,7 @@
 
 @article{tong2018np,
   author  = {Xin Tong and Yang Feng and Jingyi Jessica Li},
-  title   = {Neyman-Pearson classification algorithms and {NP} receiver operating characteristics},
+  title   = {{Neyman-Pearson} classification algorithms and {NP} receiver operating characteristics},
   journal = {Science Advances},
   volume  = {4},
   number  = {2},
@@ -137,14 +145,21 @@
   note      = {arXiv:2607.00609}
 }
 
+@inproceedings{hardebolle2023canvas,
+  author    = {Hardebolle, C. and Macko, V. and Ramachandran, V. and Holzer, A. and Jermann, P.},
+  title     = {Digital Ethics Canvas: A Guide for Ethical Risk Assessment and Mitigation in the Digital Domain},
+  booktitle = {Annual Conference of the European Society for Engineering Education (SEFI)},
+  year      = {2023},
+  doi       = {10.21427/9WA5-ZY95}
+}
+
 @techreport{who2017falsified,
   author      = {{World Health Organization}},
   title       = {A study on the public health and socioeconomic impact of substandard and falsified medical products},
   institution = {World Health Organization},
   address     = {Geneva},
   year        = {2017},
-  note        = {{ISBN} 978-92-4-151343-2},
-  url         = {https://iris.who.int/handle/10665/331690}
+  note        = {{ISBN} 978-92-4-151343-2}
 }
 
 % Software used by the code (see "Libraries" in README.md).

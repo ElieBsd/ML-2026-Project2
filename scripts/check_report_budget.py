@@ -14,7 +14,9 @@ For each block the script counts the written words and adds the words declared b
 its \\reserved slots. Counting rules: comments, figures and tables are left out; a
 formula counts as one word, a citation as none, a \\ref as one; LaTeX commands are
 dropped and the text of their arguments is kept. The page on which the body ends is
-read from report.aux (label "body-end"), so compile the report first.
+read from report.aux (label "body-end"), so compile the report first. The text of the
+appendix (label "appendix-end") must end by page 6, the last page, which ends with
+the canvas table; the check is skipped when the label is absent.
 
 Usage:
     python scripts/check_report_budget.py            # report/report.tex
@@ -31,6 +33,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_PAGE = 4  # the body may end on page 4 at the latest
+MAX_APPENDIX_PAGE = 6  # the text of the appendix may end on page 6 at the latest
 FLOATS = ("figure", "figure*", "table", "table*")
 DISPLAY_MATH = ("equation", "equation*", "align", "align*")
 DROPPED = ("label", "cite", "input", "include", "IfFileExists", "vspace", "hspace")
@@ -146,11 +149,17 @@ def budget_blocks(tex: str) -> list[Block]:
     return blocks
 
 
-def body_end_page(aux: Path) -> int | None:
+def label_page(aux: Path, label: str) -> int | None:
+    """Page of a \\label in the .aux file, None if the file or the label is missing."""
     if not aux.exists():
         return None
-    m = re.search(r"\\newlabel\{body-end\}\{\{[^}]*\}\{(\d+)\}", aux.read_text(errors="replace"))
+    pattern = r"\\newlabel\{" + re.escape(label) + r"\}\{\{[^}]*\}\{(\d+)\}"
+    m = re.search(pattern, aux.read_text(errors="replace"))
     return int(m[1]) if m else None
+
+
+def body_end_page(aux: Path) -> int | None:
+    return label_page(aux, "body-end")
 
 
 def left_to_write(tex: str) -> dict[str, int]:
@@ -161,14 +170,26 @@ def left_to_write(tex: str) -> dict[str, int]:
     }
 
 
-def check(tex_path: Path, aux_path: Path, final: bool, max_page: int = MAX_PAGE) -> int:
+def check(
+    tex_path: Path,
+    aux_path: Path,
+    final: bool,
+    max_page: int = MAX_PAGE,
+    max_appendix_page: int = MAX_APPENDIX_PAGE,
+) -> int:
     tex = tex_path.read_text()
     blocks = budget_blocks(tex)
     print(f"{'block':<12}{'budget':>8}{'written':>9}{'reserved':>10}{'total':>7}{'margin':>8}")
     for b in blocks:
         print(f"{b.key:<12}{b.budget:>8}{b.written:>9}{b.reserved:>10}{b.total:>7}{b.margin:>8}")
+    # The total is that of the body (blocks before the end-of-body label); the ethics and
+    # AI use sections, outside the page limit, have their own blocks after it.
+    end = tex.find("\\label{body-end}")
+    body_keys = {b.key for b in budget_blocks(tex[:end])} if end >= 0 else {b.key for b in blocks}
+    body_blocks = [b for b in blocks if b.key in body_keys]
     total = Block(
-        "all", *(sum(getattr(b, k) for b in blocks) for k in ("budget", "written", "reserved"))
+        "body",
+        *(sum(getattr(b, k) for b in body_blocks) for k in ("budget", "written", "reserved")),
     )
     print(
         f"{total.key:<12}{total.budget:>8}{total.written:>9}{total.reserved:>10}"
@@ -185,6 +206,14 @@ def check(tex_path: Path, aux_path: Path, final: bool, max_page: int = MAX_PAGE)
         print(f"\nbody ends on page {page} (limit: page {max_page})")
         if page > max_page:
             errors.append(f"the body ends on page {page}, after page {max_page}")
+    appendix = label_page(aux_path, "appendix-end")
+    if appendix is not None:
+        print(f"text of the appendix ends on page {appendix} (limit: page {max_appendix_page})")
+        if appendix > max_appendix_page:
+            errors.append(
+                f"the text of the appendix ends on page {appendix}, after page"
+                f" {max_appendix_page}: shorten the AI use section"
+            )
     if final:
         left = {k: v for k, v in left_to_write(tex).items() if v}
         errors += [f"{v} \\{k} left in the document" for k, v in left.items()]
@@ -199,9 +228,10 @@ def main(argv=None) -> int:
     parser.add_argument("--aux", type=Path, help="default: the .aux next to the .tex")
     parser.add_argument("--final", action="store_true", help="fail on any slot or TODO left")
     parser.add_argument("--max-page", type=int, default=MAX_PAGE)
+    parser.add_argument("--max-appendix-page", type=int, default=MAX_APPENDIX_PAGE)
     args = parser.parse_args(argv)
     aux = args.aux or args.tex.with_suffix(".aux")
-    return check(args.tex, aux, args.final, args.max_page)
+    return check(args.tex, aux, args.final, args.max_page, args.max_appendix_page)
 
 
 if __name__ == "__main__":

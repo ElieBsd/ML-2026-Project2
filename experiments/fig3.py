@@ -164,19 +164,19 @@ def plot_fig3(two_pass: dict, path: Path) -> None:
     labels = class_labels(phone["by_class"])
     n, start = len(labels), first_unreliable(phone["by_class"])
 
-    fig, (top, bottom) = plt.subplots(2, 1, figsize=(3.4, 3.5), sharex=True, sharey=True)
+    fig, (top, bottom) = plt.subplots(2, 1, figsize=(3.4, 3.0), sharex=True, sharey=True)
     _shade_unreliable(top, start, n, label=True)
     _prediction(top, phone["by_class"], "predicted without fakes")
     _observed(top, phone["by_class"], 0.0, PHONE_COLOR, "o", "observed, iPhone fakes")
     corr = phone["per_pattern"]["P_obs"]
     lo, hi = corr["corr_ci"]
     top.text(
-        0.02,
-        0.05,
+        0.98,
+        0.72,
         f"per-pattern correlation\n{corr['corr']:.2f} [{lo:.2f}, {hi:.2f}]",
         transform=top.transAxes,
-        ha="left",
-        va="bottom",
+        ha="right",
+        va="top",
         fontsize=6.5,
         color="#555555",
     )

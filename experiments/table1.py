@@ -25,10 +25,11 @@ Rows (12):
   reprinted on the other printer; on Scantrust, the model trained on another session
   (unique_cdp).
 
-The notes also give, read from the same results: the plain otsu attack of Scantrust
-batch and Scantrust unique (not in the columns), the widest interval of the scanner
-columns, the values of C chosen for the logistic regression, and the CNN cells where no
-seed left chance level.
+The note under the table says how to read it. The complete notes, defined in the same
+file as \tableonenotes for the appendix of the report, also give, read from the same
+results: the plain otsu attack of Scantrust batch and Scantrust unique (not in the
+columns), the widest interval of the scanner columns, the values of C chosen for the
+logistic regression, and the CNN cells where no seed left chance level.
 
 No data is read: only the test-stage results of the detection, oracle, vote, three-capture
 and context-mask experiments, and of the CNN oracle if it was run. By default they are the
@@ -56,6 +57,17 @@ PHONES = ("iPhone12Pro", "SamsungGN20U")
 PRINTERS = ("HPI55", "HPI76")
 ATTACKS = ("otsu+unsharp", "deep+unsharp")
 NOT_SHOWN_ATTACK = "otsu"  # third averaging attack of Scantrust batch, given in the note
+# Where the complete notes start a new line in the appendix: each footnote mark, the
+# results not shown, the oracle rows and the CNN row.
+NOTE_BREAKS = (
+    r"$^\dagger$",
+    r"$^\ddagger$",
+    "Not shown:",
+    "Oracle, same condition:",
+    r"$^\S$",
+    "CNN: median",
+    r"$^{*}$",
+)
 COLUMNS = ("iPhone", "Samsung", "scanner_same", "scanner_other", *ATTACKS)
 SOURCES = {
     "detection": "fake_free_detection",
@@ -404,8 +416,7 @@ def render(blocks: list, facts: dict, sources: dict) -> str:
         ),
         (
             r"  \caption{False-acceptance rate $\Pfa$ (\%) of fakes at a target $\Pmiss$ of 5\,\%."
-            r" Threshold always set on originals only; test templates never used for a choice"
-            r" (Indigo 289--1440 by phone, 289--720 by scanner; Scantrust batch 11--50),"
+            r" Threshold always set on originals only; test templates never used for a choice,"
             r" judged once. Oracle rows are trained with fakes: references, not deployable tests}"
         ),
         r"  \label{tab:detection}",
@@ -492,11 +503,39 @@ def render(blocks: list, facts: dict, sources: dict) -> str:
         r"    \bottomrule",
         r"  \end{tabular}",
         r"  \par\vspace{3pt}",
-        rf"  \parbox{{\textwidth}}{{\scriptsize {notes}}}",
+        rf"  \parbox{{\textwidth}}{{\scriptsize {short_note(blocks, facts)}}}",
         r"\end{table*}",
         "",
     ]
-    return "\n".join(lines)
+    # The complete notes go to the appendix: report.tex places \tableonenotes there, with a
+    # line break before each group of notes, since space is not counted there.
+    for start in NOTE_BREAKS:
+        notes = notes.replace(f" {start}", rf"\newline {start}", 1)
+    return "\n".join([rf"\newcommand{{\tableonenotes}}{{{notes}}}", *lines])
+
+
+def short_note(blocks: list, facts: dict) -> str:
+    """The note printed under the table: how to read it. The rest is in the appendix."""
+    lrt = facts["not_shown"]["lrt"]
+    note = (
+        r"Second line: 95\,\% CI (Clopper-Pearson on Indigo, bootstrap over templates on"
+        r" Scantrust), then the realized $\Pmiss$ (\%) in italics. Scanner columns: range over"
+        r" the two printers of the originals and the two template estimates. Shading grows"
+        r" with $\Pfa$; bold: lowest $\Pfa$ without fakes in the column. $^\dagger$Positions"
+        r" where the context masks can be learned (without the frame on Scantrust): not"
+        r" comparable with the masked Hamming row. $^\ddagger$Three-capture experiment, with"
+        r" its own draw of the codebook originals. $^\S$Other phone, same estimate reprinted"
+        r" on the other printer, another Scantrust session."
+    )
+    if has_seeds(blocks):
+        note += r" CNN: median of 3 seeds, range over seeds in brackets."
+    if facts.get("cnn_networks"):
+        note += r" $^{*}$No seed left chance level: an optimisation failure."
+    note += (
+        rf" Not shown: the plain {NOT_SHOWN_ATTACK} attack of Scantrust batch, accepted by the"
+        rf" likelihood ratio ({pct(lrt.p_fa[0])}). Complete notes in the appendix."
+    )
+    return note
 
 
 def build(results: dict) -> tuple[list, dict]:

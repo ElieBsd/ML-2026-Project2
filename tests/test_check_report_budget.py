@@ -119,4 +119,32 @@ def test_the_report_has_a_budget_for_every_section():
         "results-b",
         "results-c",
         "discussion",
+        "ethics",
+        "ai-use",
     ]
+
+
+def test_check_fails_when_the_appendix_text_runs_past_page_6(tmp_path, capsys):
+    tex = tmp_path / "r.tex"
+    tex.write_text(TEX.replace("results 5", "results 6"))
+    aux = _aux(tmp_path, 4)
+    line = "\\newlabel{appendix-end}{{}{PAGE}{}{section*.9}{}}\n"
+    with aux.open("a") as f:
+        f.write(line.replace("PAGE", "6"))
+    assert cb.check(tex, aux, final=False) == 0
+    aux.write_text(aux.read_text().replace("{{}{6}", "{{}{7}"))
+    assert cb.check(tex, aux, final=False) == 1
+    assert "shorten the AI use section" in capsys.readouterr().err
+
+
+def test_total_counts_the_body_only(tmp_path, capsys):
+    tex = tmp_path / "r.tex"
+    after = "\\section*{Ethical risks}\n% budget: ethics 400\nSome words.\n% end budget: ethics\n"
+    tex.write_text(
+        TEX.replace("results 5", "results 6").replace("\\section*{Ethical risks}\n", after)
+    )
+    assert cb.check(tex, _aux(tmp_path, 4), final=False) == 0
+    out = capsys.readouterr().out
+    assert "ethics" in out
+    body = next(line for line in out.splitlines() if line.startswith("body "))
+    assert body.split()[1] == "26"  # 20 + 6: the ethics budget is left out

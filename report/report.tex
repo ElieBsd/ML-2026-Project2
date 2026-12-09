@@ -6,6 +6,7 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{placeins}
+\usepackage{stfloats} % allows the canvas table at the bottom of page 6
 
 % Let figures and tables fill more of a page, so they stay close to their text.
 \renewcommand{\topfraction}{0.9}
@@ -62,7 +63,28 @@
       \bodypagelimit}{Cut text until the body ends by page \bodypagelimit.}%
   \fi}
 
+% Appendix limit: the text of the appendix (AI use, complete captions, notes of Table 1)
+% must end by page 6, the last page, with the canvas table at its bottom. Same
+% mechanism as the body check; the label is for the budget script.
+\newcommand{\appendixpagelimit}{6}
+\NewMarkClass{appendixend}
+\gdef\appendixendpage{0}
+\AddToHook{shipout/before}{%
+  \ifnum\appendixendpage=0
+    \edef\appendixendmark{\LastMark{appendixend}}%
+    \ifx\appendixendmark\empty\else\xdef\appendixendpage{\the\value{page}}\fi
+  \fi}
+\AddToHook{enddocument/afterlastpage}{%
+  \typeout{Text of the appendix ends on page \appendixendpage\space(limit: page
+    \appendixpagelimit).}%
+  \ifnum\appendixendpage>\appendixpagelimit\relax
+    \PackageError{report}{The text of the appendix ends on page \appendixendpage, after
+      page \appendixpagelimit}{Shorten the AI use section until the notes of Table 1 end
+      by page \appendixpagelimit.}%
+  \fi}
+
 \begin{document}
+\bstctlcite{BSTcontrol}
 \title{Beyond \texorpdfstring{$3\times3$}{3x3}: auditing the binary pattern channel for copy detection patterns across prints, sessions and attacks}
 
 \author{
@@ -84,8 +106,8 @@
 % Figures 2 and 3 take one column.
 \section{Introduction}
 % budget: intro 360
-\reserved{360}{Introduction: copy detection patterns, estimation attacks and the BPC
-  headline result~\cite{tutt2025thesis}; the precise problem (assumptions stated but not
+\reserved{360}{Introduction: copy detection patterns, estimation attacks~\cite{chaban2021ml} and the BPC
+  headline result~\cite{tutt2025thesis}; closest recent work~\cite{atoki2026diffusion}; the precise problem (assumptions stated but not
   measured, thresholds set on the evaluated data, no intervals, one dataset); three
   contributions with their figures; datasets~\cite{chaban2022variability,khermaza2021scantrust};
   protocol and code link.}
@@ -94,8 +116,9 @@
 \section{Model and methods}
 \label{sec:methods}
 % budget: methods 630
-\reserved{630}{Model and methods: BPC codebook and scores~\cite{tutt2024tifs,tutt2024provable};
+\reserved{630}{Model and methods: BPC codebook and scores~\cite{tutt2022wifs,tutt2024tifs,tutt2024provable};
   reproducible part $\rho$ and flip models with a larger context~\cite{pappas1995printer};
+  Neyman-Pearson setting (fix $\Pmiss$, measure $\Pfa$)~\cite{tong2018np};
   conformal thresholds on originals~\cite{bates2023conformal} and oracle references; a
   fake as a second pass through the channel (box)~\cite{phanho2014graphical,baras2012eusipco}.}
 % end budget: methods
@@ -108,7 +131,8 @@
 \end{table}
 % budget: data 220
 \reserved{220}{Data and protocol: preprocessing (Otsu threshold, majority vote, frame);
-  splits grouped by template, development and test templates, test fakes read once;
+  splits grouped by template, development and test templates (Indigo 289--1440 by phone,
+  289--720 by scanner; Scantrust batch 11--50), test fakes read once;
   $\Pmiss$, $\Pfa$, intervals~\cite{kish1965survey,cameron2008bootstrap} and the paired
   tests announced before the test; data licence; one sentence citing the
   libraries~\cite{harris2020numpy,virtanen2020scipy,pedregosa2011sklearn,vanderwalt2014skimage,hunter2007matplotlib,mckinney2010pandas,paszke2019pytorch}.}
@@ -120,17 +144,11 @@
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{fig1.pdf}
-  \caption{What the $3\times3$ BPC model misses, on originals only.
-    (a)~Share of the flip noise predicted by the BPC that is reproducible from one print
-    of a template to the next (template), reproducible between reads of one print only
-    (print), or new at each capture (capture). Error bars: 95\,\% bootstrap intervals on
-    templates for $\rho$ between prints and between reads. *HPI76: prints of session~1,
-    scans of session~0. Scantrust has no repeated scan, so print and capture are not split.
-    (b)~Log-loss per symbol read (nats, lower is better) of flip models on templates never
-    used for fitting, with 95\,\% bootstrap intervals on templates (most are smaller than
-    the markers). The per-position ceiling uses the other reads of the same template: it is
-    a bound, not a usable model (on Scantrust its smoothing is chosen on the other half of
-    the test templates).}
+  \caption{What the $3\times3$ BPC model misses, on originals only. (a)~Share of the flip
+    noise predicted by the BPC that is reproducible from print to print (template), between
+    reads of one print (print) or new at each capture (capture); 95\,\% bootstrap intervals.
+    (b)~Log-loss per symbol read of flip models on held-out templates (lower is better).
+    Complete caption in the appendix.}
   \label{fig:noise}
 \end{figure*}
 
@@ -161,19 +179,14 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
   \centering
   \includegraphics[width=\columnwidth]{fig2.pdf}
   \caption{A threshold holds only for the capture it was set on. Realized $\Pmiss$ of a
-    conformal threshold set on 400 originals of a reference condition and applied to the
-    originals of a target condition, for a target of 5\,\% (dashed line): one point per
-    pair of conditions; grey circles: Hamming distance, blue squares: masked Hamming
-    distance; square-root vertical axis. Grey band (Indigo): where 90\,\% of the realized
-    $\Pmiss$ fall when nothing changes (Beta band). After a change the pairs spread much
-    wider: up to 15.5\,\% for a new scan of the same print or a new capture, 30\,\% for
-    another print run, 95\,\% for another session, 100\,\% for another printer. Redone on 100
-    originals of the target, the threshold comes back to 4.7--5.0\,\% on average on Indigo
-    (not drawn).}
+    conformal threshold set on originals of one condition and applied to originals of
+    another (target 5\,\%, dashed); one point per pair; grey: Hamming, blue: masked
+    Hamming; grey band: where 90\,\% of the realized $\Pmiss$ fall when nothing changes.
+    Complete caption in the appendix.}
   \label{fig:transfer}
 \end{figure}
-% budget: results-b 225
-\reserved{225}{Results, Fig.~\ref{fig:transfer}: without a change the conformal
+% budget: results-b 205
+\reserved{205}{Results, Fig.~\ref{fig:transfer}: without a change the conformal
   threshold holds; every change, even a new scan of the same print, breaks it; 100
   originals of the new condition restore it (not on Scantrust batch, where they are 2
   templates); recalibration restores $\Pmiss$, not $\Pfa$; one sentence on originals of
@@ -186,23 +199,10 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
   \centering
   \includegraphics[width=\columnwidth]{fig3.pdf}
   \caption{Where a fake gives itself away, predicted without any fake. Per reliability
-    class of the patterns (flip probability $P_b(\omega)$ in the codebook; shaded:
-    $P_b \ge 0.5$), flip rate of fakes minus that of originals, in percentage points:
-    predicted from the two passes of a copy, the attacker's estimate of the template
-    printed again (line; band: 95\,\% bootstrap over the judged templates, codebook held
-    fixed), and observed on the test fakes (points, 95\,\% bootstrap intervals over
-    templates).
-    (a)~iPhone: an estimate from one print errs where that print errs, so the fake gives
-    itself away on reliable patterns. Per-pattern correlation of the predicted and observed
-    gaps: 0.73 when the prediction starts from the originals of the judged templates, 0.63
-    when it starts from the codebook of other templates. The prediction has the wrong sign
-    in the 0.5--0.7 class. Below 0.01 the codebook gives $P_b = 0.72\,\%$ against a flip rate
-    of 0.15\,\% on the test originals: its 50 originals include a failed capture, which
-    raises the predicted gap there.
-    (b)~Scantrust batch: an estimate by majority vote over 50 prints (our stand-in for the
-    averaging attacker) is right on reliable patterns; the fake is predicted, and observed,
-    to flip more than the originals in the three classes above 0.5; below 0.7 the
-    prediction mostly overestimates the gap.}
+    class of the patterns (shaded: $P_b \ge 0.5$), flip rate of fakes minus originals:
+    predicted from the two passes of a copy (line, 95\,\% band) and observed on the test
+    fakes (points, 95\,\% intervals). Template estimated (a)~from one print, (b)~by
+    majority vote over 50 prints. Complete caption in the appendix.}
   \label{fig:twopass}
 \end{figure}}{}
 
@@ -230,14 +230,138 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
 % All figures and tables of the results are placed before this point (4-page limit).
 \FloatBarrier
 \InsertMark{bodyend}{reached}\label{body-end}
+% Ethical risks always starts on a new page (page 5), after the body.
+\clearpage
 \section*{Ethical risks}
-\todo{200 to 400 words: overconfident deployment; stakeholders; how we measured it; what we did about it; dual use.}
+% budget: ethics 375
+We assessed the risks of this work with the Digital Ethics Canvas~\cite{hardebolle2023canvas}
+(Appendix, Table~\ref{tab:canvas}). The main one is an overconfident deployment. A copy
+detection pattern decides whether a product is genuine, and a threshold presented as
+provable fails in both directions once it is used outside the conditions it was set in.
+Accepted fakes harm patients and consumers of critical goods: about one medical product in
+ten in low- and middle-income countries is substandard or falsified, an estimate that mixes
+the two~\cite{who2017falsified}. Rejected originals harm their legitimate holders, above all
+the small producers who cannot recalibrate. We measured both sides on real data. A threshold
+derived from the $3\times3$ model alone rejects 13.8 to 48.7\,\% of the originals for a
+target of 5\,\%, even when nothing changes. A conformal threshold carried to another session
+rejects up to 94.5\,\% of them, to another printer up to 100\,\%. The masked Hamming test of
+the thesis accepts 69.4\,\% of the fakes on one phone and 0.3\,\% on the other, and 85.4
+to 97.8\,\% of the fakes made by averaging prints. Severity is high for medicines, and the
+likelihood is high, since a deployment naturally reuses one threshold across print runs and
+phones. Our evidence is a case study: 3 printers, 7 pairs of sessions, 2 phones.
 
+We report every rate at the operating point with its realized $\Pmiss$ and a 95\,\%
+interval, set every threshold on originals only, and state the conditions under which it
+holds. We also give the cost of the fix: 100 originals of the new condition bring $\Pmiss$
+back to 4.7--5.0\,\% on average on Indigo. A rejection should lead to a second capture or a
+human check, not to a seizure. We could not test more printers, phones or sessions, nor fakes
+outside one session per dataset. Showing where a fake gives itself away also tells a
+counterfeiter what to correct. We publish aggregate statistics only, no attack code and no
+fake image, and the mechanism was already published~\cite{phanho2014graphical,baras2012eusipco}.
+The data hold no personal information and are not redistributed, as their licence requires;
+all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CNN.
+% end budget: ethics
+
+% No blank line between references (the compsocconf option adds one), so that the
+% references fit on page 5.
+\makeatletter\def\IEEEbibitemsep{0pt plus .5pt}\makeatother
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
+% The appendix starts on a new page (page 6) and ends with the canvas table, placed at
+% the bottom of that page across both columns.
+\clearpage
+\begin{table*}[b]
+  \centering
+  \caption{Digital Ethics Canvas of this work~\cite{hardebolle2023canvas}: what each of
+    its six lenses finds in our project and in a deployment that our results could guide}
+  \label{tab:canvas}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.05}
+  \newcommand{\lenscol}{2.1cm}
+  \begin{tabular}{@{}p{\lenscol}p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}%
+      p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}@{}}
+    \toprule
+    Lens & Our project & A deployment guided by our results \\
+    \midrule
+    Beneficence & A measure of what a ``guarantee'' is worth: thresholds set without the
+      test data, intervals, conditions of validity. & Fewer fakes accepted for critical
+      goods such as medicines; producers and verifiers know when to recalibrate. \\
+    Non-maleficence & Dual use: where a fake gives itself away also tells a counterfeiter
+      what to correct. Aggregate statistics only, no attack code, no fake image; the
+      mechanism was already published. & Overconfidence: a threshold reused across print
+      runs or phones fails; the test of the thesis accepts 69.4\,\% of the fakes on one
+      phone. \\
+    Privacy & No personal data: images of printed patterns only. Licensed data
+      (CC BY-NC-ND), not redistributed. & A phone check could record who verifies, where
+      and when: outside our work, for the verifier to keep to a minimum. \\
+    Fairness & A case study: 3 printers, 7 pairs of sessions, 2 phones. & Legitimate
+      holders pay the errors: up to 94.5\,\% of the originals of another session rejected;
+      the rate depends on the phone; small producers can recalibrate less easily. \\
+    Sustainability & Laptop CPUs only, about 30 hours, most of it for the oracle CNN; no
+      new prints. & Recalibration costs about 100 printed and captured originals for each
+      new condition. \\
+    Empowerment & Reproducible code, every number from a script, methods frozen before
+      the test, every announced test reported, missed predictions included. & A rejection
+      is not a proof: provide a recourse (second capture, human check) and tell the
+      verifier the conditions the threshold was set in. \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
 \appendix
 \section*{Use of AI tools}
-\todo{written by the team.}
+% budget: ai-use 120
+\reserved{120}{Use of AI tools: which tools and models, for what (code, review of the
+  repository, writing and translation), how their output was checked, and that the
+  authors remain responsible for the content.}
+% end budget: ai-use
+
+
+\section*{Complete captions and table notes}
+{\footnotesize
+\noindent\textbf{Fig.~\ref{fig:noise}.} What the $3\times3$ BPC model misses, on originals only.\newline
+    (a)~Share of the flip noise predicted by the BPC that is reproducible from one print
+    of a template to the next (template), reproducible between reads of one print only
+    (print), or new at each capture (capture). Error bars: 95\,\% bootstrap intervals on
+    templates for $\rho$ between prints and between reads. *HPI76: prints of session~1,
+    scans of session~0. Scantrust has no repeated scan, so print and capture are not split.\newline
+    (b)~Log-loss per symbol read (nats, lower is better) of flip models on templates never
+    used for fitting, with 95\,\% bootstrap intervals on templates (most are smaller than
+    the markers). The per-position ceiling uses the other reads of the same template: it is
+    a bound, not a usable model (on Scantrust its smoothing is chosen on the other half of
+    the test templates).
+
+\medskip\noindent\textbf{Fig.~\ref{fig:transfer}.} A threshold holds only for the capture it was set on. Realized $\Pmiss$ of a
+    conformal threshold set on 400 originals of a reference condition and applied to the
+    originals of a target condition, for a target of 5\,\% (dashed line): one point per
+    pair of conditions; grey circles: Hamming distance, blue squares: masked Hamming
+    distance; square-root vertical axis. Grey band (Indigo): where 90\,\% of the realized
+    $\Pmiss$ fall when nothing changes (Beta band).\newline After a change the pairs spread much
+    wider: up to 15.5\,\% for a new scan of the same print or a new capture, 30\,\% for
+    another print run, 95\,\% for another session, 100\,\% for another printer.\newline Redone on 100
+    originals of the target, the threshold comes back to 4.7--5.0\,\% on average on Indigo
+    (not drawn).
+
+\medskip\noindent\textbf{Fig.~\ref{fig:twopass}.} Where a fake gives itself away, predicted without any fake. Per reliability
+    class of the patterns (flip probability $P_b(\omega)$ in the codebook; shaded:
+    $P_b \ge 0.5$), flip rate of fakes minus that of originals, in percentage points:
+    predicted from the two passes of a copy, the attacker's estimate of the template
+    printed again (line; band: 95\,\% bootstrap over the judged templates, codebook held
+    fixed), and observed on the test fakes (points, 95\,\% bootstrap intervals over
+    templates).\newline
+    (a)~iPhone: an estimate from one print errs where that print errs, so the fake gives
+    itself away on reliable patterns. Per-pattern correlation of the predicted and observed
+    gaps: 0.73 when the prediction starts from the originals of the judged templates, 0.63
+    when it starts from the codebook of other templates. The prediction has the wrong sign
+    in the 0.5--0.7 class. Below 0.01 the codebook gives $P_b = 0.72\,\%$ against a flip rate
+    of 0.15\,\% on the test originals: its 50 originals include a failed capture, which
+    raises the predicted gap there.\newline
+    (b)~Scantrust batch: an estimate by majority vote over 50 prints (our stand-in for the
+    averaging attacker) is right on reliable patterns; the fake is predicted, and observed,
+    to flip more than the originals in the three classes above 0.5; below 0.7 the
+    prediction mostly overestimates the gap.
+
+\medskip\noindent\textbf{Table~\ref{tab:detection}.} \tableonenotes\par}
+\InsertMark{appendixend}{reached}\label{appendix-end}
 
 \end{document}

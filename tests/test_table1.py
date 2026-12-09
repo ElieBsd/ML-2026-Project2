@@ -277,3 +277,19 @@ def test_default_inputs_follow_the_frozen_configs():
     for name, experiment in table1.SOURCES.items():
         path = table1.result_path(name)
         assert path.name.startswith(f"{experiment}_") and path.name.endswith("_test.json")
+
+
+def test_short_note_under_the_table_and_complete_notes_for_the_appendix():
+    blocks, facts = table1.build(_results())
+    tex = table1.render(blocks, facts, {})
+    assert tex.startswith(r"\newcommand{\tableonenotes}{Second line: 95")
+    notes_end = tex.index("\n")
+    complete, table = tex[:notes_end], tex[notes_end:]
+    assert "5-fold cross-validation grouped by template" in complete
+    assert r"\newline $^\dagger$" in complete and r"\newline Not shown:" in complete
+    assert r"\newline" not in table
+    assert "cross-validation" not in table
+    under = table[table.index(r"\parbox") :]
+    assert "Complete notes in the appendix." in under
+    assert "accepted by the likelihood ratio (4.0)" in under
+    assert "training seeds" not in under and "No seed left" not in under  # no CNN rows here

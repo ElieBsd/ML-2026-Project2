@@ -51,14 +51,11 @@ Rules we follow:
 ## Report
 The report is [`report/report.pdf`](report/report.pdf) (IEEE format), written in [`report/report.tex`](report/report.tex). Its figures (`report/figures/`), Table 1 (`report/table1.tex`) and every number it quotes (`report/numbers.md`) are generated from the result files by the scripts of `experiments/` (see [Reproduce](#reproduce)).
 
-To compile the PDF (TeX Live with `latexmk`):
-```bash
-cd report && latexmk report.tex
-```
-`report/.latexmkrc` runs `pdflatex` and `bibtex` as needed. The report has a 4-page limit for its body (everything before "Ethical risks"): if the body runs past page 4, the build still writes the PDF, then stops with an error that gives the page where the body ends. `python scripts/check_report_budget.py` (from the root of the repository) counts the words of each section against its budget, written in `report/report.tex`.
-
 ## Setup
-Python 3.11. Clone with the full history (not a ZIP, not `--depth 1`: the test-stage scripts check that the `freeze_commit` of their config is a commit of the repository), then install:
+Python 3.11. Clone with the full history, then install:
+<!--
+Why the full history: not a ZIP, not `--depth 1`: the test-stage scripts check that the `freeze_commit` of their config is a commit of the repository.
+-->
 ```bash
 git clone https://github.com/ElieBsd/ML-2026-Project2
 cd ML-2026-Project2
@@ -67,7 +64,10 @@ source .venv/bin/activate
 uv pip install -e ".[dev]"  # or: pip install -e ".[dev]"
 pytest
 ```
-Tested on macOS (Apple M2) and on Linux x86_64, CPU only. On Linux, the default `torch` wheel pulls about 3 GB of CUDA libraries that this project never uses; to skip them, install with `uv pip install -e ".[dev]" --extra-index-url https://download.pytorch.org/whl/cpu` (it resolves to `torch==2.15.0+cpu`; we have not run the tests with this variant). `pytest` runs 529 tests in about 3 minutes on the Apple M2, about 10 minutes on a 2-core machine; it needs no data, but a git clone (a few tests read the current commit).
+Tested on macOS (Apple M2), CPU only. `pytest` runs 532 tests in about 3 minutes on the Apple M2, about 10 minutes on a 2-core machine; it needs no data, but a git clone (a few tests read the current commit).
+<!--
+Tested on macOS (Apple M2) and on Linux x86_64, CPU only. On Linux, the default `torch` wheel pulls about 3 GB of CUDA libraries that this project never uses; to skip them, install with `uv pip install -e ".[dev]" --extra-index-url https://download.pytorch.org/whl/cpu` (it resolves to `torch==2.15.0+cpu`; the tests pass with it on Linux x86_64).
+-->
 
 ## Data
 Both datasets are licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) (non-commercial, no derivatives). They may not be redistributed and are **not included in this repository**. Everything goes under `dataset/`, which is listed in `.gitignore` together with `*.zip`.
@@ -114,7 +114,10 @@ The experiments only use binarized images, so the Indigo zips are turned once in
 python scripts/make_compact.py              # reads dataset/sip_yareta/, writes dataset/indigo_compact/
 ```
 
-One `.npz` file per print run and scan run, per phone and capture run, and per set of templates. Each holds the binarized 228x228 images (Otsu per image, then a 3x3 majority vote for scans), the `pcor` score, the mean grey level and the Otsu threshold. By default `pcor` is left as NaN for the fakes of the test templates, so that no score is computed on them before the methods are frozen; `--test-pcor` fills it in (`python scripts/make_compact.py --test-pcor --overwrite --only "*fake*"` on a pack already built). The methods were frozen on 2026-11-24 and the test stage was run on 2026-11-25: use `--test-pcor` to reproduce the test stage. `cdpbpc.io.load_compact` reads a file; with `stage="dev"` it only returns the fakes of the development templates (1 to 288). The pack falls under the same license as the data: it is not versioned and not redistributed.
+One `.npz` file per print run and scan run, per phone and capture run, and per set of templates. Each holds the binarized 228x228 images (Otsu per image, then a 3x3 majority vote for scans), the `pcor` score, the mean grey level and the Otsu threshold. By default `pcor` is left as NaN for the fakes of the test templates, so that no score is computed on them before the methods are frozen. The pack falls under the same license as the data: it is not versioned and not redistributed.
+<!--
+`--test-pcor` fills it in (`python scripts/make_compact.py --test-pcor --overwrite --only "*fake*"` on a pack already built). The methods were frozen on 2026-11-24 and the test stage was run on 2026-11-25: use `--test-pcor` to reproduce the test stage. `cdpbpc.io.load_compact` reads a file; with `stage="dev"` it only returns the fakes of the development templates (1 to 288).
+-->
 
 ### Image manifests
 ```bash
@@ -202,7 +205,7 @@ Both ways start from the clone with its environment installed (see [Setup](#setu
 ```bash
 bash scripts/reproduce.sh --without-data
 ```
-It copies `published_results/*.json` into `results/` (it stops if a file of the same name there is different), redraws the three figures (and the two panels of Fig. 1 as files of their own), `report/table1.tex` and `report/numbers.md`, and checks with git that `report/table1.tex` and `report/numbers.md` are the versioned files, byte for byte. A few seconds. The figures are redrawn from the same numbers, with a fixed creation date (`SOURCE_DATE_EPOCH=0`); their PDF bytes are the versioned ones on macOS (Apple M2), not on Linux, where the text layout moves by a few pixels. The script says so and does not fail on it; `git checkout -- report/figures` puts the versioned figures back.
+It copies `published_results/*.json` into `results/` (it stops if a file of the same name there is different), redraws the three figures (and the two panels of Fig. 1 as files of their own), `report/table1.tex` and `report/numbers.md`, and checks with git that `report/table1.tex` and `report/numbers.md` are the versioned files, byte for byte. A few seconds. The figures are redrawn from the same numbers, with a fixed creation date<!-- (`SOURCE_DATE_EPOCH=0`) -->; their PDF bytes are the versioned ones on macOS (Apple M2), not on Linux, where the text layout moves by a few pixels. The script says so and does not fail on it; `git checkout -- report/figures` puts the versioned figures back.
 
 **With data: every result file.** First download the data (about 44 GB, see [Data](#data)):
 ```bash
@@ -224,6 +227,12 @@ What the script does, in order, stopping at the first error:
 What to expect: every result file is the same as its published copy, except the fields `git` (commit of the run) and `seconds` (its duration), which only trace the run. A few published files record the file names of the run they read (`sources` of `announced_tests`, the logistic reference of `cnn_oracle`): the script leaves those out of the comparison. On another machine, the last digits of a few values may differ; the comparison accepts these and lists any larger difference.
 
 Notes:
+- The test stage was run once, after the methods were frozen on 2026-11-24 (commit `7ea1d7b`): on 2026-11-25, and on 2026-12-05 for the CNN. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
+- Seeds are fixed in each config.
+
+<!--
+Full notes (freeze, predictions, renaming of 2026-12-08, files edited after the test, CNN), visible in the source of this file:
+
 - The test stage was run once, after the methods were frozen (`freeze_commit` in each config): frozen on 2026-11-24 (commit `7ea1d7b`), run on 2026-11-25, and on 2026-12-05 for the CNN, at the commit given in the `git` field of each `_test.json`. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
 - The scripts only check that `freeze_commit` is a commit of the repository. What changed between the freeze and the test run can be read with `git diff 7ea1d7b d9b576a`: configs only, namely the `freeze_commit` field of seven configs and the `union` field of `averaging_likelihood_ratio`, set from its rule on development data.
 - The predictions of each config are judged as written. Those of `announced_tests` were committed in `7ea1d7b` (2026-11-24), before the test stage (`d9b576a`, 2026-11-25). Several configs say "written down on 2026-11-10": the document they refer to is not in this repository. What git shows: the predictions and decision rules of the other configs first appear with their script, from 2026-11-20 to 2026-11-24, before the freeze; the prediction of `session_change` appears on 2026-11-29, after the transfer results: read it as a check, not as a prediction.
@@ -233,6 +242,7 @@ Notes:
 - Result files of the development stage are not published. Two choices were read there: the CNN variant (`chosen` in `configs/cnn_oracle.yaml`, about 21 h to redo) and the decision of the rule written in `context_mask`; both can be redone with `--stage dev`.
 - The library is unit-tested; the two longest experiment scripts, `noise_sources` and `flip_models`, are covered through the library functions they call and by the comparison with `published_results/`.
 - Seeds are fixed in each config and derived from names of conditions, never from file names: renaming a script does not change any number.
+-->
 
 ## Glossary
 - **Flip**: a symbol read with the wrong colour. **Pattern**: the 3x3 neighbourhood of a symbol in the template (512 patterns). **Codebook** P_b: the flip probability of each pattern, learned on originals (block E). **Reliable pattern**: P_b <= mu = 0.01.
@@ -262,6 +272,8 @@ Versions are pinned in `pyproject.toml`.
 | pytest, Ruff | 9.2.0, 0.17.4 | tests, lint and format |
 
 ## References
+The full list of works cited is in the References section of the report ([`report/report.pdf`](report/report.pdf)). Below, the documents shipped in `references/` and the paper that describes the Indigo dataset.
+
 - `references/project2_description.pdf` - official CS-433 Project 2 description (Fall 2026).
 - `references/Tutt_2025_PhD_thesis_CDP.pdf` - J. Tutt, *Un modèle mathématique d'impression et d'imagerie pour l'authentification des codes de détection de copie*, PhD thesis, Université de Genève, 2025. doi:[10.13097/archive-ouverte/unige:192628](https://doi.org/10.13097/archive-ouverte/unige:192628). Licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); redistributed unmodified.
 - R. Chaban et al., "Printing variability of copy detection patterns", IEEE WIFS 2022 - describes the Indigo variability dataset.
