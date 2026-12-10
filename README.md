@@ -64,7 +64,7 @@ source .venv/bin/activate
 uv pip install -e ".[dev]"  # or: pip install -e ".[dev]"
 pytest
 ```
-Tested on macOS (Apple M2), CPU only. `pytest` runs 532 tests in about 3 minutes on the Apple M2, about 10 minutes on a 2-core machine; it needs no data, but a git clone (a few tests read the current commit).
+Tested on macOS (Apple M2), CPU only. `pytest` runs 521 tests in about 3 minutes on the Apple M2, about 10 minutes on a 2-core machine; it needs no data, but a git clone (a few tests read the current commit).
 <!--
 Tested on macOS (Apple M2) and on Linux x86_64, CPU only. On Linux, the default `torch` wheel pulls about 3 GB of CUDA libraries that this project never uses; to skip them, install with `uv pip install -e ".[dev]" --extra-index-url https://download.pytorch.org/whl/cpu` (it resolves to `torch==2.15.0+cpu`; the tests pass with it on Linux x86_64).
 -->

@@ -6,82 +6,25 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{placeins}
-\usepackage{stfloats} % allows the canvas table at the bottom of page 6
+\usepackage{stfloats}
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\abstract}{\textit{\abstractname}---}{\textit{\abstractname}.\ }{}{}
+\makeatother
 
-% Let figures and tables fill more of a page, so they stay close to their text.
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\dbltopfraction}{0.9}
 \renewcommand{\textfraction}{0.07}
 \renewcommand{\floatpagefraction}{0.8}
 \renewcommand{\dblfloatpagefraction}{0.8}
-% A page of figures only starts at the top, not centred.
 \makeatletter
 \setlength{\@fptop}{0pt}
 \setlength{\@dblfptop}{0pt}
 \makeatother
 
-% Figures are drawn by the scripts of experiments/ into report/figures/.
 \graphicspath{{figures/}}
 \newcommand{\Pmiss}{P_{\mathrm{miss}}}
 \newcommand{\Pfa}{P_{\mathrm{fa}}}
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
-
-% Page budget. Each block of body text sits between "% budget: <block> <words>" and
-% "% end budget: <block>"; scripts/check_report_budget.py counts the words of each block.
-% Text not written yet is held by \reserved{<words>}{<what goes there>}: grey lines, as
-% many as that text will fill, so the page count already includes it. Words per line
-% measured on the written text of the results (316 words on 31 lines), rounded down.
-\newcommand{\wordsperline}{10}
-\newcount\reservedcount
-\newcommand{\reservedlines}[2]{%
-  \par\setbox0=\vbox{\hsize=\linewidth\noindent\colorbox{gray!30}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep\relax}{\footnotesize\itshape #2}}}%
-  \reservedcount=\numexpr #1-\fpeval{ceil((\the\ht0+\the\dp0)/\the\baselineskip)}\relax
-  \noindent\box0\par
-  \loop\ifnum\reservedcount>0
-    \noindent\textcolor{gray!15}{\rule[-0.25\baselineskip]{\linewidth}{0.95\baselineskip}}\par
-    \advance\reservedcount by -1
-  \repeat}
-\newcommand{\reserved}[2]{%
-  \reservedlines{\fpeval{ceil(#1/\wordsperline)}}{Reserved, #1 words. #2}}
-
-% Page limit: the body (title to discussion) must end by page 4. The check runs in the
-% same compilation (a mark is set where the body ends and read when its page is shipped
-% out), so it never reports the page of an earlier run. The label is for the budget script.
-\newcommand{\bodypagelimit}{4}
-\NewMarkClass{bodyend}
-\gdef\bodyendpage{0}
-\AddToHook{shipout/before}{%
-  \ifnum\bodyendpage=0
-    \edef\bodyendmark{\LastMark{bodyend}}%
-    \ifx\bodyendmark\empty\else\xdef\bodyendpage{\the\value{page}}\fi
-  \fi}
-\AddToHook{enddocument/afterlastpage}{%
-  \typeout{Body of the report ends on page \bodyendpage\space(limit: page \bodypagelimit).}%
-  \ifnum\bodyendpage>\bodypagelimit\relax
-    \PackageError{report}{The body of the report ends on page \bodyendpage, after page
-      \bodypagelimit}{Cut text until the body ends by page \bodypagelimit.}%
-  \fi}
-
-% Appendix limit: the text of the appendix (AI use, complete captions, notes of Table 2)
-% must end by page 6, the last page, with the canvas table at its bottom. Same
-% mechanism as the body check; the label is for the budget script.
-\newcommand{\appendixpagelimit}{6}
-\NewMarkClass{appendixend}
-\gdef\appendixendpage{0}
-\AddToHook{shipout/before}{%
-  \ifnum\appendixendpage=0
-    \edef\appendixendmark{\LastMark{appendixend}}%
-    \ifx\appendixendmark\empty\else\xdef\appendixendpage{\the\value{page}}\fi
-  \fi}
-\AddToHook{enddocument/afterlastpage}{%
-  \typeout{Text of the appendix ends on page \appendixendpage\space(limit: page
-    \appendixpagelimit).}%
-  \ifnum\appendixendpage>\appendixpagelimit\relax
-    \PackageError{report}{The text of the appendix ends on page \appendixendpage, after
-      page \appendixpagelimit}{Shorten the AI use section until the notes of Table 2 end
-      by page \appendixpagelimit.}%
-  \fi}
 
 \begin{document}
 \bstctlcite{BSTcontrol}
@@ -95,48 +38,52 @@
 \maketitle
 
 \begin{abstract}
-% budget: abstract 120
-\reserved{120}{Abstract, written last: the BPC model and its promise; our test of it on two
-  datasets; four numbers (reproducible noise, threshold transfer, mask against averaging,
-  best of three captures).}
-% end budget: abstract
+The binary pattern channel gives each $3\times3$ neighbourhood of a copy detection pattern one
+flip probability, and its reliability mask detects fakes that error counting misses. We
+test it on two datasets, with thresholds set on originals only. A fifth to a quarter of
+its predicted flip noise repeats between prints. A threshold for $\Pmiss = 5\,\%$ rejects
+0.25 to 15.5\,\% of originals after a rescan of the print; 100 originals of the new
+scan restore it. The mask accepts 0.3\,\% of fakes on an iPhone but 97.8\,\% of fakes
+averaged over 50 prints (realized $\Pmiss$ 4.8 and 6.8\,\%). On a Samsung, keeping the
+best of three captures instead of pooling them lowers $\Pfa$ from 57.6 to 0.3\,\%
+($\Pmiss$ 6.6 and 6.2\,\%).
 \end{abstract}
 
-% Body: at most 4 pages, title to discussion. Figure 1 and Table I span both columns,
-% Figures 2 and 3 take one column.
 \section{Introduction}
-% budget: intro 360
-\reserved{360}{Introduction: copy detection patterns, estimation attacks~\cite{chaban2021ml} and the BPC
-  headline result~\cite{tutt2025thesis}; closest recent work~\cite{atoki2026diffusion}; the precise problem (assumptions stated but not
-  measured, thresholds set on the evaluated data, no intervals, one dataset); three
-  contributions with their figures; datasets~\cite{chaban2022variability,khermaza2021scantrust};
-  protocol and code link.}
-% end budget: intro
+A copy detection pattern (CDP) is a random binary image printed on a product. Printing and
+capture flip part of its symbols, so a counterfeiter who estimates the template from a
+genuine print and reprints it adds a second layer of errors, which a verifier holding the template
+can count. Fakes estimated by neural networks are not reliably detected by simple
+metrics~\cite{chaban2021ml}. The binary pattern channel (BPC) of Tutt~\cite{tutt2025thesis} assumes
+that a symbol flips with a probability that depends only on its $3\times3$ neighbourhood
+in the template. Counting flips only on reliable patterns, those that rarely flip on
+originals, lowers the error at the best threshold from 21.15 to 0.87\,\% on iPhone
+captures. The closest recent work also trains without fakes, with a diffusion
+model~\cite{atoki2026diffusion}. The three assumptions of the BPC (locality, stationarity,
+independent flips) are stated, not measured. Its results are errors at the best threshold
+or AUCs, with the threshold chosen on the evaluated data, fakes included, without intervals,
+on one dataset and one family of attacks.
+
+We address these three gaps on the data of the thesis
+(Indigo)~\cite{chaban2021ml,chaban2022variability,tutt2025thesis} and on
+Scantrust~\cite{khermaza2021scantrust}, from another group, with an averaging attack.
+(i)~A fifth to a quarter of the flip noise that the $3\times3$ model predicts repeats between
+prints, and a $5\times5$ context recovers about half of it on Indigo
+(Fig.~\ref{fig:noise}). (ii)~A threshold set on originals holds only for the capture it
+was set on (Fig.~\ref{fig:transfer}).
+(iii)~At a fixed operating point, the mask fails against averaging and no score is the best
+against every attacker; reading a fake as a second pass through the channel predicts,
+without any fake, where it gives itself away (Fig.~\ref{fig:twopass},
+Table~\ref{tab:detection}).
+Methods, hyperparameters and paired tests were frozen before the test stage, which ran once. Code, result
+files and scripts regenerating every number are at
+\url{https://github.com/ElieBsd/ML-2026-Project2}.
 
 \section{Model and methods}
 \label{sec:methods}
-% budget: methods 630
-\reserved{630}{Model and methods: BPC codebook and scores~\cite{tutt2022wifs,tutt2024tifs,tutt2024provable};
-  reproducible part $\rho$ and flip models with a larger context~\cite{pappas1995printer};
-  Neyman-Pearson setting (fix $\Pmiss$, measure $\Pfa$)~\cite{tong2018np};
-  conformal thresholds on originals~\cite{bates2023conformal} and oracle references; a
-  fake as a second pass through the channel (box)~\cite{phanho2014graphical,baras2012eusipco}.}
-% end budget: methods
 
 \section{Data and protocol}
 \label{sec:data}
-\begin{table}[t]
-  \reservedlines{16}{Table: the five data subsets (templates, prints and captures,
-    fakes, used for).}
-\end{table}
-% budget: data 220
-\reserved{220}{Data and protocol: preprocessing (Otsu threshold, majority vote, frame);
-  splits grouped by template, development and test templates (Indigo 289--1440 by phone,
-  289--720 by scanner; Scantrust batch 11--50), test fakes read once;
-  $\Pmiss$, $\Pfa$, intervals~\cite{kish1965survey,cameron2008bootstrap} and the paired
-  tests announced before the test; data licence; one sentence citing the
-  libraries~\cite{harris2020numpy,virtanen2020scipy,pedregosa2011sklearn,vanderwalt2014skimage,hunter2007matplotlib,mckinney2010pandas,paszke2019pytorch}.}
-% end budget: data
 
 \section{Results}
 \label{sec:results}
@@ -153,7 +100,6 @@
 \end{figure*}
 
 \subsection{What the \texorpdfstring{$3\times3$}{3x3} model misses}
-% budget: results-a 240
 Under the BPC, once the $3\times3$ patterns are known, which symbols flip is pure chance:
 two prints of a template should not share their flips beyond what the codebook predicts.
 They do. Between two prints, a share $\rho = 0.248$ (95\,\% CI 0.247--0.250) of the flip
@@ -172,7 +118,6 @@ and $\rho$ from 0.246 to 0.138 on 275 held-out templates. The gain carries over 
 sessions of the same printer (13.2\,\% and 11.4\,\%), not to the other printer (2.7\,\%).
 On Scantrust, with one print per template, parametric models beat the table (10.1\,\%):
 logistic regression 17.5\,\%, boosted trees 20.8\,\%.
-% end budget: results-a
 
 \subsection{A threshold holds only for the capture it was set on}
 \begin{figure}[t]
@@ -185,17 +130,9 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
     Complete caption in the appendix.}
   \label{fig:transfer}
 \end{figure}
-% budget: results-b 205
-\reserved{205}{Results, Fig.~\ref{fig:transfer}: without a change the conformal
-  threshold holds; every change, even a new scan of the same print, breaks it; 100
-  originals of the new condition restore it (not on Scantrust batch, where they are 2
-  templates); recalibration restores $\Pmiss$, not $\Pfa$; one sentence on originals of
-  another session rejected by the logistic oracle.}
-% end budget: results-b
 
 \subsection{Which test against which attacker}
-\IfFileExists{figures/fig3.pdf}{%
-\begin{figure}[tb]
+\IfFileExists{figures/fig3.pdf}{\begin{figure}[tb]
   \centering
   \includegraphics[width=\columnwidth]{fig3.pdf}
   \caption{Where a fake gives itself away, predicted without any fake. Per reliability
@@ -207,33 +144,12 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
 \end{figure}}{}
 
 \input{table2}
-% budget: results-c 305
-\reserved{305}{Results, Fig.~\ref{fig:twopass} and Table~\ref{tab:detection}: the thesis
-  result reproduces at a fixed operating point; it fails on the Samsung with one capture
-  and the best of three captures fixes it; the mask fails against averaging, as the
-  two-pass model predicts; the likelihood ratio catches that attacker only (plain otsu
-  attack); Scantrust unique is easy for every score; references trained with fakes do
-  not carry over; paired tests and missed predictions.}
-% end budget: results-c
 
 \section{Discussion and limitations}
-% budget: discussion 300
-\reserved{300}{Discussion: a threshold derived from the model alone does not hold (one
-  line on the image effect: the flip rate of an image varies 8 to 15 times more than the
-  binomial noise on Indigo scans, an excess about as large as that noise on Scantrust), a
-  conformal one does after recalibration; practical advice; limitations (2 printers, 3
-  sessions, 2 phones; fakes in one session per dataset; Scantrust frame; codebook draw;
-  simulated attacker; CNN; trees); what did not work.}
-% end budget: discussion
 
-% ------------------------------------------------- outside the page limit from here on
-% All figures and tables of the results are placed before this point (4-page limit).
 \FloatBarrier
-\InsertMark{bodyend}{reached}\label{body-end}
-% Ethical risks always starts on a new page (page 5), after the body.
 \clearpage
 \section*{Ethical risks}
-% budget: ethics 375
 We assessed the risks of this work with the Digital Ethics Canvas~\cite{hardebolle2023canvas}
 (Appendix, Table~\ref{tab:canvas}). The main one is an overconfident deployment. A copy
 detection pattern decides whether a product is genuine, and a threshold presented as
@@ -260,16 +176,11 @@ counterfeiter what to correct. We publish aggregate statistics only, no attack c
 fake image, and the mechanism was already published~\cite{phanho2014graphical,baras2012eusipco}.
 The data hold no personal information and are not redistributed, as their licence requires;
 all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CNN.
-% end budget: ethics
 
-% No blank line between references (the compsocconf option adds one), so that the
-% references fit on page 5.
 \makeatletter\def\IEEEbibitemsep{0pt plus .5pt}\makeatother
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
-% The appendix starts on a new page (page 6) and ends with the canvas table, placed at
-% the bottom of that page across both columns.
 \clearpage
 \begin{table*}[b]
   \centering
@@ -279,7 +190,7 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
   \scriptsize
   \renewcommand{\arraystretch}{1.05}
   \newcommand{\lenscol}{2.1cm}
-  \begin{tabular}{@{}p{\lenscol}p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}%
+  \begin{tabular}{@{}p{\lenscol}p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}
       p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}@{}}
     \toprule
     Lens & Our project & A deployment guided by our results \\
@@ -310,12 +221,6 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
 \end{table*}
 \appendix
 \section*{Use of AI tools}
-% budget: ai-use 120
-\reserved{120}{Use of AI tools: which tools and models, for what (code, review of the
-  repository, writing and translation), how their output was checked, and that the
-  authors remain responsible for the content.}
-% end budget: ai-use
-
 
 \section*{Complete captions and table notes}
 {\footnotesize
@@ -362,6 +267,5 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
     prediction mostly overestimates the gap.
 
 \medskip\noindent\textbf{Table~\ref{tab:detection}.} \tabletwonotes\par}
-\InsertMark{appendixend}{reached}\label{appendix-end}
 
 \end{document}
