@@ -231,6 +231,24 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
   \label{fig:transfer}
 \end{figure}
 
+When nothing changes, the realized $\Pmiss$ of Hamming and masked Hamming stays between 2.6 and 9.0\,\% for a target of
+5\,\% (25 Indigo pairs; Fig.~\ref{fig:transfer}). Any change can break it. A new scan of
+the same print gives 0.25 to 15.5\,\%, another print run 0.0 to 29.9\,\%, another session
+up to 94.5\,\%, and the other printer 99.9 to 100.0\,\% (mask, HPI55 to HPI76).
+
+Redone on 100 originals of the new condition, it returns to 4.7--5.0\,\% on
+average on Indigo (85.3 to 89.8\,\% of the draws inside the 90\,\% Beta band). It does not on Scantrust batch, where 100 images are 2
+templates (mean 5.9 to 8.9\,\%).
+Recalibration restores $\Pmiss$, but not always $\Pfa$: with the iPhone codebook and a threshold
+redone on Samsung originals, the mask accepts 87.5\,\% of the Samsung
+fakes on average ($\Pmiss$ 6.7\,\%).
+
+The logistic oracle trained on session-0 originals and their fakes, its threshold set on
+session-0 originals, rejects 92.5 to 100.0\,\% of the HPI76 originals of sessions 1 and 2 (already 18.1 and 25.9\,\% on two rescans of session 0, against 2.6\,\% on its own file), and 1.8 to
+34.3\,\% on HPI55 (a case study on two printers). This check was added after the
+transfer results, and session 0 holds only templates 1--720: session and template range
+are partly confounded.
+
 \subsection{Which test against which attacker}
 \IfFileExists{figures/fig3.pdf}{\begin{figure}[tb]
   \centering
