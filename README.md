@@ -256,7 +256,7 @@ Full notes (freeze, renaming of 2026-12-08, files edited after the test, CNN), v
 - `deff`: design effect, how many times the variance of a rate over the 50 fakes of a batch_cdp template exceeds that of 50 independent images.
 
 ## Libraries
-Versions are pinned in `pyproject.toml`.
+Versions are pinned in `pyproject.toml`, and the same list is in `requirements.txt` (`pip install -r requirements.txt` installs the libraries only; the editable install above also installs the `cdpbpc` package).
 
 | Library | Version | Used for |
 |---|---|---|

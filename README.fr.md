@@ -258,7 +258,7 @@ Remarques complètes (gel, renommage du 2026-12-08, fichiers modifiés après le
 - `deff` : design effect (effet de grappe), combien de fois la variance d'un taux sur les 50 faux d'un template de batch_cdp dépasse celle de 50 images indépendantes.
 
 ## Bibliothèques externes
-Les versions sont fixées dans `pyproject.toml`.
+Les versions sont fixées dans `pyproject.toml`, et la même liste est dans `requirements.txt` (`pip install -r requirements.txt` n'installe que les bibliothèques ; l'installation éditable ci-dessus installe aussi le paquet `cdpbpc`).
 
 | Bibliothèque | Version | Sert à |
 |---|---|---|

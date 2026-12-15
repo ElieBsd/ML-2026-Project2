@@ -6,8 +6,10 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{placeins}
+\setcounter{dbltopnumber}{1}
 \usepackage{stfloats}
 \usepackage{etoolbox}
+\usepackage{needspace}
 \makeatletter
 \patchcmd{\abstract}{\textit{\abstractname}---}{\textit{\abstractname}.\ }{}{}
 \makeatother
@@ -81,9 +83,107 @@ files and scripts regenerating every number are at
 
 \section{Model and methods}
 \label{sec:methods}
+\textit{The binary pattern channel.} A capture of a template $t$ is binarized into a read
+$\tilde t$ (Sec.~\ref{sec:data}); a symbol flips when $\tilde t_{ij}\neq t_{ij}$. The
+BPC~\cite{tutt2022wifs,tutt2025thesis} assumes that its flip probability depends only on
+the $3\times3$ template pattern $\omega_{ij}$ around it (locality), is the same at every
+position (stationarity), and that flips are independent given the template. Its codebook
+of 512 probabilities $P_b(\omega)$ is estimated on 50 originals of the tested condition as
+$(D_\omega+0.5)/(L_\omega+1)$, with $L_\omega$ symbols of pattern $\omega$ and $D_\omega$
+flips among them (our smoothing). A pattern is \emph{reliable} when
+$P_b(\omega)\le\mu=0.01$, as in the thesis.
+
+The thesis scores~\cite{tutt2022wifs,tutt2024tifs} are the posterior log-likelihood
+of the flips and the masked Hamming distance, the flip rate on reliable patterns. Trivial baselines are
+the Hamming distance, the flip rate of all symbols, and the Pearson correlation with the
+grey-level capture~\cite{khermaza2021scantrust}. The binned Mahalanobis score takes the
+$z$-scores of the flip counts of 4 classes of $P_b$ and their Mahalanobis distance to
+other originals (150 on Indigo, 500 on Scantrust).
+
+\textit{What the $3\times3$ model misses.} Take a position read $n$ times with $K$ flips,
+and $p=P_b(\omega_{ij})$. Under the BPC two reads disagree with probability $2p(1-p)$,
+and less if the flip probability varies among positions of one pattern. The reproducible
+part $\rho = 1-\overline{2K(n-K)/(n(n-1))}\,/\,\overline{2p(1-p)}$ (means over positions)
+is the share of the predicted flip noise that is fixed by the position: 0 under the BPC,
+whatever $n$. Flip models on a wider window recover part of it, as noted for
+printer models in halftoning~\cite{pappas1995printer}: a $5\times5$ table refined from
+the codebook in three steps (13, 21, then 25 symbols), a logistic regression and boosted
+trees on windows up to $7\times7$, compared by log-loss per symbol on held-out templates.
+
+\textit{Thresholds from originals only.} A defender has no fakes, so we fix $\Pmiss$, the
+share of originals rejected, and measure $\Pfa$, the share of fakes accepted, as in
+Neyman-Pearson classification~\cite{tong2018np}. The conformal
+threshold~\cite{bates2023conformal} is the $k$-th smallest of $n$ scores of originals,
+$k=\lceil(1-\alpha)(n+1)\rceil$, with $\alpha=5\,\%$ unless stated. If later originals are independent draws
+from the same distribution as these, the realized $\Pmiss$ follows (ties and sampling noise aside) a $\mathrm{Beta}(n+1-k,k)$ law of mean at most
+$\alpha$ (band of Fig.~\ref{fig:transfer}). A change of scan, print run, session, printer
+or phone may break this: we measure the realized $\Pmiss$ after each, then after
+recalibration on 100 originals of the new condition. Oracle references, trained with
+fakes, are a logistic regression on 8 per-class $z$-scores and a small CNN on maps of the
+template, the flips and $P_b$; their thresholds come from originals.
+
+\smallskip\noindent\fbox{\parbox{\dimexpr\columnwidth-2\fboxsep-2\fboxrule}{\textit{A
+fake is a second pass through the channel.} An attacker binarizes an original into an
+estimate $\hat t$ and prints it. The reprint flips each symbol with the
+probability of \emph{its own} pattern $\hat\omega_{ij}$: against $t$, a symbol is wrong
+with probability $q_{ij}=P_b(\hat\omega_{ij})$ if $\hat t_{ij}=t_{ij}$, and
+$1-P_b(\hat\omega_{ij})$ otherwise. Averaged over the positions of each true pattern, $q$
+gives the codebook of fakes $Q(\omega)$, without any fake.}}\smallskip
+
+This is the model of~\cite{phanho2014graphical,baras2012eusipco} with the pattern context
+of the BPC. It needs $\hat t$, published with the data on Indigo; on Scantrust we use our
+binarization of the original (one-print attack) or a majority vote over the 50 originals
+of a template (averaging attack). A fake estimated from one print adds errors on reliable
+patterns, where originals have almost none, and the mask counts exactly these errors.
 
 \section{Data and protocol}
 \label{sec:data}
+\begin{table}[b]
+  \vspace{-5pt}
+  \caption{The five data subsets}
+  \label{tab:data}
+  \centering
+  \scriptsize
+  \setlength{\tabcolsep}{2pt}
+  \newcommand{\ragcell}{\raggedright\hspace{0pt}}
+  \begin{tabular}{@{}p{1.2cm}rp{2.5cm}p{1.7cm}p{1.5cm}@{}}
+    \toprule
+    Subset & Templates & Prints and captures & Fakes & Used for \tabularnewline
+    \midrule
+    \ragcell Indigo phone & 1440 & \ragcell HPI55; 2 phones, 6 captures each & \ragcell 1 kind &
+      \ragcell Fig.~\ref{fig:transfer}, \ref{fig:twopass}a, Table~\ref{tab:detection}
+      \tabularnewline
+    \ragcell Indigo scanner & 720 & \ragcell HPI55 and HPI76; 1 scan & \ragcell 4 kinds &
+      \ragcell Table~\ref{tab:detection} \tabularnewline
+    \ragcell Indigo variability & 1440 & \ragcell 2 printers, 3 sessions; up to 10 print runs and
+      4 scans & \ragcell none & \ragcell Fig.~\ref{fig:noise}, \ref{fig:transfer} \tabularnewline
+    \ragcell Scantrust unique & 5000 & \ragcell 1 print, 1 scan & \ragcell 4 attacks, on 1500 templates &
+      \ragcell Fig.~\ref{fig:noise}b, \ref{fig:transfer} \tabularnewline
+    \ragcell Scantrust batch & 50 & \ragcell 50 prints, 1 scan each & \ragcell 3 attacks with averaging &
+      \ragcell Fig.~\ref{fig:noise}, \ref{fig:transfer}, \ref{fig:twopass}b,
+      Table~\ref{tab:detection} \tabularnewline
+    \bottomrule
+  \end{tabular}
+  \par\vspace{2pt}
+  \parbox{\columnwidth}{\scriptsize Templates: $228\times228$ symbols (Indigo), $52\times52$ with a
+    black frame two symbols wide (Scantrust). Indigo fakes: a neural network estimates the template
+    from a scan of the original, and the estimate is printed again. Scantrust attacks: Otsu
+    threshold or neural network (otsu, deep), after unsharp masking (+unsharp); batch:
+    majority vote over 50 scans (averaging).}
+\end{table}
+Table~\ref{tab:data} lists the data. Captures are binarized with an Otsu threshold. A scanned symbol
+takes the majority of its $3\times3$ (Indigo) or $4\times4$ (Scantrust) pixels. Flips are counted on all symbols but the outer ring. Splits are grouped by template: a codebook or a threshold
+never judges a template it was set on. Methods were set on the development templates (Indigo 1--288, Scantrust unique
+3551--4000, Scantrust batch 1--10). The test templates (Indigo 289--1440 by phone and
+289--720 by scanner, Scantrust unique 4001--5000, Scantrust batch 11--50) were evaluated
+once, after the freeze.
+
+Each $\Pfa$ is given with its realized $\Pmiss$. The 95\,\% intervals are Clopper-Pearson
+with one image per template, and on Scantrust batch a bootstrap over templates (2000 draws), since the 50
+fakes of a template are not independent~\cite{cameron2008bootstrap}. Eight
+paired tests were announced before the test stage: McNemar on Indigo, Wilcoxon over the
+40 test templates of Scantrust batch.\newline Both datasets are under a CC BY-NC-ND licence and
+are not redistributed. The code uses standard Python libraries~\cite{harris2020numpy,virtanen2020scipy,pedregosa2011sklearn,vanderwalt2014skimage,hunter2007matplotlib,mckinney2010pandas,paszke2019pytorch}.
 
 \section{Results}
 \label{sec:results}
@@ -100,16 +200,16 @@ files and scripts regenerating every number are at
 \end{figure*}
 
 \subsection{What the \texorpdfstring{$3\times3$}{3x3} model misses}
-Under the BPC, once the $3\times3$ patterns are known, which symbols flip is pure chance:
-two prints of a template should not share their flips beyond what the codebook predicts.
+Under the BPC, once the $3\times3$ patterns are known, which symbols flip is left to chance,
+so two prints of a template should not share their flips beyond what the codebook predicts.
 They do. Between two prints, a share $\rho = 0.248$ (95\,\% CI 0.247--0.250) of the flip
 noise predicted by the BPC is reproducible on the Indigo HPI55 printer, 0.190 on HPI76 and
 0.232 on Scantrust (Fig.~\ref{fig:noise}a), against $\pm 0.0003$ for 95\,\% of 200 draws
 from the BPC on the same templates. Four scans of one print run split the noise of HPI55
 into 24.8\,\% from the template, 30.6\,\% from the print and 44.6\,\% from the scan. The
 reproducible part is small on reliable patterns ($\rho = 0.036$ for a flip probability
-below 0.01, about a ninth of its peak): the mask of the thesis looks where the model errs
-least.
+below 0.01, about a ninth of its peak), so the mask of the thesis keeps the patterns where
+the model errs least.
 
 A larger context recovers about half of the reproducible part on Indigo
 (Fig.~\ref{fig:noise}b). A $5\times5$ table backing off to the $3\times3$ codebook for rare
@@ -154,8 +254,8 @@ We assessed the risks of this work with the Digital Ethics Canvas~\cite{hardebol
 (Appendix, Table~\ref{tab:canvas}). The main one is an overconfident deployment. A copy
 detection pattern decides whether a product is genuine, and a threshold presented as
 provable fails in both directions once it is used outside the conditions it was set in.
-Accepted fakes harm patients and consumers of critical goods: about one medical product in
-ten in low- and middle-income countries is substandard or falsified, an estimate that mixes
+Accepted fakes harm patients and consumers of critical goods: about one in ten medicine samples tested
+in low- and middle-income countries is substandard or falsified, an estimate that mixes
 the two~\cite{who2017falsified}. Rejected originals harm their legitimate holders, above all
 the small producers who cannot recalibrate. We measured both sides on real data. A threshold
 derived from the $3\times3$ model alone rejects 13.8 to 48.7\,\% of the originals for a
@@ -163,7 +263,7 @@ target of 5\,\%, even when nothing changes. A conformal threshold carried to ano
 rejects up to 94.5\,\% of them, to another printer up to 100\,\%. The masked Hamming test of
 the thesis accepts 69.4\,\% of the fakes on one phone and 0.3\,\% on the other, and 85.4
 to 97.8\,\% of the fakes made by averaging prints. Severity is high for medicines, and the
-likelihood is high, since a deployment naturally reuses one threshold across print runs and
+likelihood is high, since a deployment is likely to reuse one threshold across print runs and
 phones. Our evidence is a case study: 3 printers, 7 pairs of sessions, 2 phones.
 
 We report every rate at the operating point with its realized $\Pmiss$ and a 95\,\%
@@ -190,8 +290,7 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
   \scriptsize
   \renewcommand{\arraystretch}{1.05}
   \newcommand{\lenscol}{2.1cm}
-  \begin{tabular}{@{}p{\lenscol}p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}
-      p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}@{}}
+  \begin{tabular}{@{}p{\lenscol}p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}p{0.5\dimexpr\textwidth-\lenscol-4\tabcolsep\relax}@{}}
     \toprule
     Lens & Our project & A deployment guided by our results \\
     \midrule
@@ -213,7 +312,7 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
       new prints. & Recalibration costs about 100 printed and captured originals for each
       new condition. \\
     Empowerment & Reproducible code, every number from a script, methods frozen before
-      the test, every announced test reported, missed predictions included. & A rejection
+      the test, every announced test reported. & A rejection
       is not a proof: provide a recourse (second capture, human check) and tell the
       verifier the conditions the threshold was set in. \\
     \bottomrule
@@ -221,6 +320,20 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
 \end{table*}
 \appendix
 \section*{Use of AI tools}
+We used Claude models (Anthropic).
+
+\textbf{Research and theory:} literature search, understanding the concepts, and
+scoping the project (what to test in the thesis).
+
+\textbf{Development:} AI helped us implement, debug and optimise the code and draw the
+figures, and it wrote all the tests. We set the methods, the protocol and the checks, and
+reviewed the code and its results.
+
+\textbf{Writing:} \LaTeX\ layout and IEEE format, what to put forward and how, and the
+English. We remain responsible for all the content.
+
+More generally, AI took over tedious tasks that added little to our learning, so we could
+be more productive and meet the expectations of the project and of the SIP group on time.
 
 \section*{Complete captions and table notes}
 {\footnotesize
@@ -259,8 +372,7 @@ all computation ran on laptop CPUs, about 30 hours, most of it for the oracle CN
     gaps: 0.73 when the prediction starts from the originals of the judged templates, 0.63
     when it starts from the codebook of other templates. The prediction has the wrong sign
     in the 0.5--0.7 class. Below 0.01 the codebook gives $P_b = 0.72\,\%$ against a flip rate
-    of 0.15\,\% on the test originals: its 50 originals include a failed capture, which
-    raises the predicted gap there.\newline
+    of 0.15\,\% on the test originals.\newline
     (b)~Scantrust batch: an estimate by majority vote over 50 prints (our stand-in for the
     averaging attacker) is right on reliable patterns; the fake is predicted, and observed,
     to flip more than the originals in the three classes above 0.5; below 0.7 the

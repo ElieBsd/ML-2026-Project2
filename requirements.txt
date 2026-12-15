@@ -1,0 +1,13 @@
+# Same pinned versions as pyproject.toml
+# The usual install is `pip install -e ".[dev]"`; this file lists the same libraries.
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+matplotlib==3.11.2
+pandas==3.1.1
+pyyaml==6.0.3
+pillow==13.0.0
+torch==2.15.0
+pytest==9.2.0
+ruff==0.17.4
