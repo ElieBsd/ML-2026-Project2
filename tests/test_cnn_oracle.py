@@ -1267,3 +1267,39 @@ def test_check_only_trains_nothing_and_writes_nothing(tmp_path, monkeypatch, cap
     test_cfg = _test_stage_cfg(tmp_path)
     with pytest.raises(SystemExit, match="check-only"):
         _main(tmp_path, monkeypatch, test_cfg, tmp_path / "results", "test", ["--check-only"])
+
+
+def test_a_read_only_store_reads_finished_networks_whatever_the_code(tmp_path, monkeypatch):
+    cfg = _cfg(tmp_path)
+    torch.manual_seed(0)
+    model = CNN(VARIANTS["S8"])
+    key = {"condition": "A", "types": ["t"], "train_templates": [1, 2], "variant": "S8"}
+    check = {"key": {**key, "replicate": 0, "seed": 5}, "widths": [8, 16, 32], "images": "ab"}
+    info = {"epochs_run": 3, "best_epoch": 2, "val_loss": 0.25, "n_params": 8969, "seconds": 1.0}
+    cnn_oracle.ModelStore(tmp_path, "test", cfg).save("S8", 5, check, model, info)
+    folder = tmp_path / "test"
+    # the same networks, read after the code changed
+    monkeypatch.setattr(cnn_oracle, "code_hashes", lambda: {"cnn_oracle.py": "other"})
+    with pytest.raises(SystemExit, match="code"):
+        cnn_oracle.ModelStore(tmp_path, "test", cfg).load("S8", 5, check)
+    published = cnn_oracle.ModelStore(folder, "test", cfg, read_only=True)
+    state, got = published.load("S8", 5, check)
+    assert got == info
+    for k, w in model.state_dict().items():
+        assert torch.equal(state[k], w)
+    # every other check still applies
+    for field, value in {"widths": [16, 32, 64], "images": "ac"}.items():
+        with pytest.raises(SystemExit, match=field):
+            published.load("S8", 5, {**check, field: value})
+    with pytest.raises(SystemExit, match="stage"):
+        cnn_oracle.ModelStore(folder, "dev", cfg, read_only=True).load("S8", 5, check)
+    # a missing network stops the script; nothing is ever written there
+    with pytest.raises(SystemExit, match="missing"):
+        published.load("S8", 6, check)
+    with pytest.raises(RuntimeError):
+        published.save("S8", 6, check, model, info)
+
+
+def test_networks_is_for_the_test_stage_only(tmp_path):
+    with pytest.raises(SystemExit, match="--stage test"):
+        cnn_oracle.main(["--stage", "dev", "--networks", str(tmp_path)])

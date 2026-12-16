@@ -45,6 +45,11 @@ its place. A resumed run is the same run: its result is the one of a run in one 
 --check-only (development only): build everything and check it against the logistic
 result, count the networks already saved, then stop: no network trained, nothing written.
 
+--networks DIR (test only): read the networks from DIR instead of training them, for
+example the published ones (published_results/cnn_models/). The same checks apply, but
+the content of the code: these networks were trained before the scripts were renamed. A
+network missing from DIR stops the script; nothing is trained or written there.
+
 Usage:
     python -m experiments.cnn_oracle --config configs/cnn_oracle.yaml --stage dev --until 07:00
 Writes results/cnn_oracle_<config hash>.json at the development stage and
@@ -176,8 +181,11 @@ class ModelStore:
     it is never retrained in its place.
     """
 
-    def __init__(self, root: Path, stage: str, cfg: dict):
-        self.dir = Path(root) / stage
+    def __init__(self, root: Path, stage: str, cfg: dict, read_only: bool = False):
+        # read_only: root is a folder of finished networks (no <stage> subfolder), read as
+        # they are, whatever the content of the code; a missing network stops the script
+        self.read_only = read_only
+        self.dir = Path(root) if read_only else Path(root) / stage
         self.context = {
             "stage": stage,
             "train": {k: v for k, v in cfg["train"].items() if k != "seeds"},
@@ -197,6 +205,8 @@ class ModelStore:
         """(weights, info) of a saved network, or None when it was never saved."""
         path = self.path(variant, seed)
         if not path.exists():
+            if self.read_only:
+                raise SystemExit(f"{path} is missing: --networks reads networks, never trains")
             return None
         try:
             saved = torch.load(path, weights_only=True)
@@ -207,6 +217,8 @@ class ModelStore:
             ) from None
         want = {**self.context, **check}
         diffs = sorted(k for k in set(want) | set(stored) if stored.get(k) != want.get(k))
+        if self.read_only:
+            diffs = [k for k in diffs if k != "code"]
         if diffs:
             raise SystemExit(
                 f"{path.name} was trained with another {', '.join(diffs)}: this run cannot "
@@ -216,6 +228,8 @@ class ModelStore:
 
     def save(self, variant: str, seed: int, check: dict, model, info: dict) -> None:
         """Write the network; a crash during the write leaves no partial file."""
+        if self.read_only:
+            raise RuntimeError("a read-only store never saves a network")
         self.dir.mkdir(parents=True, exist_ok=True)
         path = self.path(variant, seed)
         tmp = path.with_suffix(".tmp")
@@ -980,7 +994,17 @@ def main(argv: list[str] | None = None) -> int:
         help="build everything, check it against the logistic result and stop: "
         "no network trained, nothing written (development only)",
     )
+    parser.add_argument(
+        "--networks",
+        type=Path,
+        help="folder of trained test networks to read instead of training them, "
+        "e.g. published_results/cnn_models (test only)",
+    )
     args = parser.parse_args(argv)
+    if args.networks is not None and args.stage != "test":
+        raise SystemExit("--networks reads test networks: use it with --stage test")
+    if args.networks is not None and not args.networks.is_dir():
+        raise SystemExit(f"--networks: {args.networks} is not a folder")
     if args.check_only and args.stage == "test":
         raise SystemExit("--check-only is for the development stage: the test run checks the same")
     text = args.config.read_text()
@@ -1014,7 +1038,10 @@ def main(argv: list[str] | None = None) -> int:
         },
     }
     limit = None if args.until is None else deadline(_now(), args.until)
-    store = ModelStore(RESULTS / "cnn_models", args.stage, cfg)
+    if args.networks is None:
+        store = ModelStore(RESULTS / "cnn_models", args.stage, cfg)
+    else:
+        store = ModelStore(args.networks, args.stage, cfg, read_only=True)
     try:
         run = run_all(
             cfg,

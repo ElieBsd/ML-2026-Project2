@@ -15,6 +15,7 @@ runs/
 *.npz
 *.h5
 *.pt
+!published_results/cnn_models/*.pt
 *.ckpt
 
 # OS / editors

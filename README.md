@@ -53,9 +53,6 @@ The report is [`report/report.pdf`](report/report.pdf) (IEEE format), written in
 
 ## Setup
 Python 3.11. Clone with the full history, then install:
-<!--
-Why the full history: not a ZIP, not `--depth 1`: the test-stage scripts check that the `freeze_commit` of their config is a commit of the repository.
--->
 ```bash
 git clone https://github.com/ElieBsd/ML-2026-Project2
 cd ML-2026-Project2
@@ -64,10 +61,7 @@ source .venv/bin/activate
 uv pip install -e ".[dev]"  # or: pip install -e ".[dev]"
 pytest
 ```
-Tested on macOS (Apple M2), CPU only. `pytest` runs 521 tests in about 3 minutes on the Apple M2, about 10 minutes on a 2-core machine; it needs no data, but a git clone (a few tests read the current commit).
-<!--
-Tested on macOS (Apple M2) and on Linux x86_64, CPU only. On Linux, the default `torch` wheel pulls about 3 GB of CUDA libraries that this project never uses; to skip them, install with `uv pip install -e ".[dev]" --extra-index-url https://download.pytorch.org/whl/cpu` (it resolves to `torch==2.15.0+cpu`; the tests pass with it on Linux x86_64).
--->
+Tested on macOS (Apple M2), CPU only. `pytest` runs 523 tests in about 3 minutes on the Apple M2, about 10 minutes on a 2-core machine; it needs no data, but a git clone (a few tests read the current commit).
 
 ## Data
 Both datasets are licensed under [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) (non-commercial, no derivatives). They may not be redistributed and are **not included in this repository**. Everything goes under `dataset/`, which is listed in `.gitignore` together with `*.zip`.
@@ -115,9 +109,6 @@ python scripts/make_compact.py              # reads dataset/sip_yareta/, writes 
 ```
 
 One `.npz` file per print run and scan run, per phone and capture run, and per set of templates. Each holds the binarized 228x228 images (Otsu per image, then a 3x3 majority vote for scans), the `pcor` score, the mean grey level and the Otsu threshold. By default `pcor` is left as NaN for the fakes of the test templates, so that no score is computed on them before the methods are frozen. The pack falls under the same license as the data: it is not versioned and not redistributed.
-<!--
-`--test-pcor` fills it in (`python scripts/make_compact.py --test-pcor --overwrite --only "*fake*"` on a pack already built). The methods were frozen on 2026-11-24 and the test stage was run on 2026-11-25: use `--test-pcor` to reproduce the test stage. `cdpbpc.io.load_compact` reads a file; with `stage="dev"` it only returns the fakes of the development templates (1 to 288).
--->
 
 ### Image manifests
 ```bash
@@ -140,7 +131,7 @@ experiments/        one script per experiment, writes results/ and figures; scri
 src/cdpbpc/         library (see "Library" below)
 scripts/            data download, compact data pack, data manifests, reproduction
 tests/              pytest
-published_results/  the result files behind every number, figure and table of the report
+published_results/  the result files behind every number, figure and table of the report, and the trained CNN networks (cnn_models/)
 results/            output of the runs (not versioned)
 dataset/            Scantrust and SIP data (not versioned)
 report/             LaTeX report, generated figures, Table 2 and report/numbers.md
@@ -164,7 +155,7 @@ Data: **S** = Scantrust (0.5 GB); **S+M+Sc** = Scantrust, Indigo mobile and scan
 | `fake_free_detection` | Which test against which attacker, Table 2 | How do the scores of the thesis do at fixed operating points, with a threshold set on originals only? | `fake_free_detection_9cf8e64f_test.json` | S+M+Sc | < 1 min |
 | `two_pass_prediction` | same section, Fig. 3 | Can the error profile of a fake be predicted without any fake, as a template estimated by the attacker and printed a second time? | `two_pass_prediction_da8d244e_test.json` | S+M+Sc | < 1 min |
 | `supervised_oracle` | same section, Table 2 (oracle) | How well does a classifier trained on real fakes do (logistic regression, reference only)? | `supervised_oracle_22649601_test.json` | S+M+Sc | < 1 min |
-| `cnn_oracle` | same section, Table 2 (oracle) | Does a small CNN trained on real fakes do better (reference only)? | `cnn_oracle_eb06c1da_test.json` | S+M+Sc | about 10 h |
+| `cnn_oracle` | same section, Table 2 (oracle) | Does a small CNN trained on real fakes do better (reference only)? | `cnn_oracle_eb06c1da_test.json` | S+M+Sc | about 50 min with the published networks, about 10 h trained again |
 | `averaging_likelihood_ratio` | Table 2 (likelihood ratio, averaging attacker) | Does a likelihood-ratio test built without fakes catch the attacker who averages 50 prints? | `averaging_likelihood_ratio_3f59ea51_test.json` | S | 1 min |
 | `best_of_three` | Table 2 (best of three captures) | Does keeping the best of three phone captures lower the false acceptances? | `best_of_three_9ab82b5b_test.json` | S+M+Sc | < 1 min |
 | `context_mask` | Table 2 (mask, 5x5 context) | Does a reliability mask from a 5x5 context beat the 3x3 mask on the same positions? | `context_mask_1224833c_test.json` | S+M+Sc | 2 min |
@@ -205,7 +196,7 @@ Both ways start from the clone with its environment installed (see [Setup](#setu
 ```bash
 bash scripts/reproduce.sh --without-data
 ```
-It copies `published_results/*.json` into `results/` (it stops if a file of the same name there is different), redraws the three figures (and the two panels of Fig. 1 as files of their own), `report/table2.tex` and `report/numbers.md`, and checks with git that `report/table2.tex` and `report/numbers.md` are the versioned files, byte for byte. A few seconds. The figures are redrawn from the same numbers, with a fixed creation date<!-- (`SOURCE_DATE_EPOCH=0`) -->; their PDF bytes are the versioned ones on macOS (Apple M2), not on Linux, where the text layout moves by a few pixels. The script says so and does not fail on it; `git checkout -- report/figures` puts the versioned figures back.
+It copies `published_results/*.json` into `results/` (it stops if a file of the same name there is different), redraws the three figures (and the two panels of Fig. 1 as files of their own), `report/table2.tex` and `report/numbers.md`, and checks with git that `report/table2.tex` and `report/numbers.md` are the versioned files, byte for byte. A few seconds. The figures are redrawn from the same numbers, with a fixed creation date; their PDF bytes are the versioned ones on macOS (Apple M2), not on Linux, where the text layout moves by a few pixels. The script says so and does not fail on it; `git checkout -- report/figures` puts the versioned figures back.
 
 **With data: every result file.** First download the data (about 44 GB, see [Data](#data)):
 ```bash
@@ -214,36 +205,23 @@ python scripts/download_data.py all
 Then run everything:
 ```bash
 bash scripts/reproduce.sh               # about 1 h 10 min on an Apple M2 laptop
-bash scripts/reproduce.sh --with-cnn    # with the CNN oracle, about 10 h more
+bash scripts/reproduce.sh --with-cnn    # with the CNN oracle, scored with the published networks, about 50 min more
+bash scripts/reproduce.sh --with-cnn-training    # with the CNN oracle trained again, about 10 h more
 ```
 What the script does, in order, stopping at the first error:
 1. builds the compact Indigo pack with the `pcor` of the test fakes (`scripts/make_compact.py --test-pcor`, a few minutes; files already built are kept, and a file of fakes built without the test `pcor` stops the script) and the image manifests (`scripts/make_manifest.py`);
 2. runs the experiments on originals: `noise_sources`, `noise_sources_no_frame`, `flip_models`, `threshold_transfer`, and `session_change` (originals, and development fakes for its oracle reference);
-3. runs the test stage, each with `--stage test`: `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes` (and `cnn_oracle` with `--with-cnn`);
+3. runs the test stage, each with `--stage test`: `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `context_mask`, `threshold_transfer_fakes` (and `cnn_oracle` with `--with-cnn` or `--with-cnn-training`);
 4. runs `announced_tests`, which reads the test results;
 5. compares each result file with its copy in `published_results/` (`scripts/compare_results.py`);
-6. redraws the figures, Table 2 and `report/numbers.md` from the new result files (without `--with-cnn`, the CNN rows of Table 2 come from the published CNN result).
+6. redraws the figures, Table 2 and `report/numbers.md` from the new result files (without a CNN option, the CNN rows of Table 2 come from the published CNN result).
 
 What to expect: every result file is the same as its published copy, except the fields `git` (commit of the run) and `seconds` (its duration), which only trace the run. A few published files record the file names of the run they read (`sources` of `announced_tests`, the logistic reference of `cnn_oracle`): the script leaves those out of the comparison. On another machine, the last digits of a few values may differ; the comparison accepts these and lists any larger difference.
 
 Notes:
 - The test stage was run once, after the methods were frozen on 2026-11-24 (commit `7ea1d7b`): on 2026-11-25, and on 2026-12-05 for the CNN. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
 - Seeds are fixed in each config.
-
-<!--
-Full notes (freeze, renaming of 2026-12-08, files edited after the test, CNN), visible in the source of this file:
-
-- The test stage was run once, after the methods were frozen (`freeze_commit` in each config): frozen on 2026-11-24 (commit `7ea1d7b`), run on 2026-11-25, and on 2026-12-05 for the CNN, at the commit given in the `git` field of each `_test.json`. A `--stage test` run refuses to start if its `_test.json` already exists: start from an empty `results/`.
-- The scripts only check that `freeze_commit` is a commit of the repository. What changed between the freeze and the test run can be read with `git diff 7ea1d7b d9b576a`: configs only, namely the `freeze_commit` field of seven configs and the `union` field of `averaging_likelihood_ratio`, set from its rule on development data.
-- The paired tests of `announced_tests` were committed in `7ea1d7b` (2026-11-24), before the test stage (`d9b576a`, 2026-11-25).
-- The experiments were renamed on 2026-12-08 (commit `3e5daac`), and the published result files with them, their `experiment` field rewritten; no number changed (in that commit, the diff of `report/table1.tex` and `report/numbers.md` changes file names and adds the rows of the frame-free check, but no existing value). At the commit of the `git` field of a result file, its script carries its former name. Two config texts changed in the renaming (`threshold_transfer_fakes`, `cnn_oracle`), so the hash in these two file names is that of the current config, not of the run.
-- On 2026-12-09, `table1` was renamed `table2` (script, LaTeX file, tests), because the table of the data, now with a caption, comes first in the report. No number changed. The comments of `configs/cnn_oracle.yaml` and `experiments/cnn_oracle.py` still say Table 1: these files are frozen, and the name of the CNN result file depends on the bytes of its config.
-- After the test stage, five files that were frozen with the methods were edited once more, in ways that cannot move a number. `src/cdpbpc/splits.py`: the docstring of `batch_fold` said that block E was not listed in `"blocks"`, and the code lists it; only the docstring changed. `scripts/download_data.py`: the script now refuses to run without a group (it used to download all 44 GB) and its last message gives the `make_compact.py --test-pcor` command that the test stage needs; it takes no part in any computation. `tests/test_calibrate.py`, `tests/test_scores.py`, `tests/test_two_pass_prediction.py`: two tests and one variable were renamed, because their names pointed to documents that are not in this repository; what they assert did not change. Checked after the edit: the 529 tests pass; `bash scripts/reproduce.sh --without-data` gives the versioned Table 1 and `report/numbers.md`; `threshold_transfer` and `session_change` give their published result files, and the development stage of `fake_free_detection`, `two_pass_prediction`, `supervised_oracle`, `averaging_likelihood_ratio`, `best_of_three`, `threshold_transfer_fakes` and `context_mask` gives the same result files as before the edit. `git diff 7ea1d7b HEAD -- src/cdpbpc/splits.py scripts/download_data.py` shows exactly these changes.
-- The CNN is not in the quick path. Its test stage trains 48 networks from scratch (the chosen variant, 3 seeds, every training set), about 10 h on the CPU of an Apple M2 laptop (4 threads). Its development stage, which chose the variant written in `configs/cnn_oracle.yaml`, trained networks for about 21 h and is not needed to reproduce the test. Before it reloads a saved network, `cnn_oracle` checks the hash of its own code and of `cdpbpc.baselines.cnn`. The 48 networks are not published: `cnn_oracle.py` changed with the renaming of 2026-12-08, so the saved files no longer pass that check, and they only serve an oracle reference. The `seconds` field of its result file (11339) only counts the last resumed part of the run.
-- Result files of the development stage are not published. Two choices were read there: the CNN variant (`chosen` in `configs/cnn_oracle.yaml`, about 21 h to redo) and the decision of the rule written in `context_mask`; both can be redone with `--stage dev`.
-- The library is unit-tested; the two longest experiment scripts, `noise_sources` and `flip_models`, are covered through the library functions they call and by the comparison with `published_results/`.
-- Seeds are fixed in each config and derived from names of conditions, never from file names: renaming a script does not change any number.
--->
+- The 48 trained networks of the CNN test stage are in `published_results/cnn_models/` (26 MB, one file per training set and seed). Each file holds the weights (`state`), the training settings and the template numbers it was trained on (`check`), and its training log (`info`); load one with `d = torch.load(path, weights_only=True)`, then `CNN([32, 64, 128]).load_state_dict(d["state"])` (`CNN` from `cdpbpc.baselines.cnn`; widths of the chosen variant `S32`, `configs/cnn_oracle.yaml`). `bash scripts/reproduce.sh --with-cnn` scores the CNN with these networks; `--with-cnn-training` trains them again.
 
 ## Glossary
 - **Flip**: a symbol read with the wrong colour. **Pattern**: the 3x3 neighbourhood of a symbol in the template (512 patterns). **Codebook** P_b: the flip probability of each pattern, learned on originals (block E). **Reliable pattern**: P_b <= mu = 0.01.

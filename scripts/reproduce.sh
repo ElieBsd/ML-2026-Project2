@@ -23,7 +23,11 @@
 #     bash scripts/reproduce.sh              # about 1 h 10 min on an Apple M2 laptop, without the CNN
 #                                            # (Table 2 then takes the CNN rows from the
 #                                            # published CNN result)
-#     bash scripts/reproduce.sh --with-cnn   # adds the CNN oracle (test stage, about 10 h more)
+#     bash scripts/reproduce.sh --with-cnn   # adds the CNN oracle, scored with the published
+#                                            # networks (published_results/cnn_models/,
+#                                            # about 50 min more)
+#     bash scripts/reproduce.sh --with-cnn-training   # adds the CNN oracle, trained again
+#                                                     # (about 10 h more)
 #     bash scripts/reproduce.sh --without-data   # figures and tables only, a few seconds
 # Stops at the first error. Then redraws the figures, Table 2 and report/numbers.md.
 
@@ -31,10 +35,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 WITH_CNN=0
+CNN_ARGS=(--networks published_results/cnn_models)
 WITHOUT_DATA=0
 for arg in "$@"; do
     case "$arg" in
         --with-cnn) WITH_CNN=1 ;;
+        --with-cnn-training) WITH_CNN=1; CNN_ARGS=() ;;
         --without-data) WITHOUT_DATA=1 ;;
         *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
@@ -64,7 +70,7 @@ draw() {  # draw <folder of result files read by report_numbers>
 
 if [ "$WITHOUT_DATA" = 1 ]; then
     if [ "$WITH_CNN" = 1 ]; then
-        echo "--with-cnn and --without-data do not go together" >&2; exit 2
+        echo "--with-cnn(-training) and --without-data do not go together" >&2; exit 2
     fi
     mkdir -p results
     for f in published_results/*.json; do
@@ -138,7 +144,11 @@ if [ "$WITH_CNN" = 1 ]; then
     TEST+=(cnn_oracle)  # needs the supervised_oracle test result, written just before
 fi
 for name in "${TEST[@]}"; do
-    run "$name" --stage test
+    if [ "$name" = cnn_oracle ]; then
+        run "$name" --stage test ${CNN_ARGS[@]+"${CNN_ARGS[@]}"}
+    else
+        run "$name" --stage test
+    fi
 done
 
 # 3. The announced paired tests read the test results above.
