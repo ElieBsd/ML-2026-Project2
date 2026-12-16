@@ -264,6 +264,29 @@ are partly confounded.
 \input{table2}
 
 \section{Discussion and limitations}
+A threshold derived from the model alone fails: our Gaussian threshold from the BPC
+for the flip count, aimed at $\Pmiss = 5\,\%$, rejects 13.8 to 48.7\,\% of Indigo
+originals when nothing changes and 6.0 to 13.7\,\% on Scantrust unique. Independent
+flips rule out an image effect, yet beyond the binomial noise an image's flip rate
+has a standard deviation 7.9 to 15.4 times the binomial one on Indigo scans,
+and 0.90 [0.75, 1.05] times on Scantrust batch (BPC draws: 0.00 to 0.24). A
+conformal threshold needs no model; on Indigo, 100 new originals restore it. We would redo it for each new capture, print run or device, keep the best of several captures, and pick the test for the
+expected attacker: no score without fakes wins every column of
+Table~\ref{tab:detection}.
+
+These are case studies: 3 printers (2 on Indigo, 1 on Scantrust), 7 pairs of sessions (6 on Indigo, 1 on
+Scantrust) and 2 phones, with fakes in one session per dataset. Most Scantrust counts
+include the black frame; without it the image effect falls to
+0.76. Intervals hold the codebook fixed: with another draw of its 50 originals, the mask
+accepts 62.0 instead of 69.4\,\% on the Samsung ($\Pmiss$ 6.7 and 6.5\,\%). On Scantrust
+batch we simulate the attacker's template estimate. The CNN oracle
+did not learn on the phones.
+
+What did not work: against the $3\times3$ mask on the same positions, the $5\times5$ mask
+clearly lowers $\Pfa$ on the Samsung only ($p = 1.4\times10^{-48}$;
+Table~\ref{tab:detection}). Across sessions the mask is not always more stable than
+Hamming: with a threshold set on HPI76 session 0, it rejects 18.0 to 89.6\,\% of the
+originals of sessions 1 and 2, Hamming 0.13 to 25.6\,\%.
 
 \FloatBarrier
 \clearpage
