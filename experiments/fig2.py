@@ -157,12 +157,12 @@ def plot_fig2(result: dict, path: Path) -> None:
                 alpha=0.7,
                 lw=0,
                 marker=marker,
-                label=k.replace("_", " ") if i == 0 else None,
+                label=k.replace("_", " ").replace("hamming", "Hamming") if i == 0 else None,
                 zorder=2,
             )
 
     _axes_style(ax, cols)
-    ax.set_ylabel(f"realized P_miss (%), target {a:.0%}")
+    ax.set_ylabel(rf"realized $P_{{\mathrm{{miss}}}}$ (%), target {a * 100:.0f} %")
     ax.legend(loc="upper left", bbox_to_anchor=(0, 0.92), frameon=False, markerscale=2)
     fig.tight_layout()
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -91,7 +91,7 @@ Les téléchargements reprennent où ils se sont arrêtés, et les fichiers déj
 | `scanner` | Yareta | Indigo 1x1 base 2021 à 2400 dpi : 720 templates, originaux de deux imprimantes (HPI55, HPI76), quatre sortes de faux, templates estimés | 4,6 Go |
 | `variability` | Yareta | Indigo 1x1 variabilité 2022, papier InvercoteG : les mêmes templates imprimés à nouveau (10 tirages sur HPI55, 3 sur HPI76) et les autres sessions d'impression des deux imprimantes | 29,3 Go |
 
-Avec le seul groupe `scantrust`, seules les expériences marquées **S** dans [Expériences](#expériences) tournent. Les autres demandent les trois groupes Indigo.
+Avec le seul groupe `scantrust`, seules les expériences marquées **S** dans [Expériences](#expériences) tournent. Les autres demandent une partie ou la totalité des groupes Indigo (colonne Données).
 
 ### Jeu Scantrust
 https://www.kaggle.com/datasets/scantrust/copy-detection-pattern-dataset
@@ -178,7 +178,7 @@ Lancer une expérience seule, depuis la racine du repo :
 ```bash
 python -m experiments.noise_sources --config configs/noise_sources.yaml
 ```
-Les scripts qui lisent des faux prennent aussi `--stage dev` (faux de développement seulement, sans risque à tout moment) ou `--stage test` (une seule fois, voir [Reproduire](#reproduire)). Les commentaires d'une config sont gelés avec ses résultats : le nom du fichier de résultats est le hash du texte de la config, donc une config ne se modifie jamais après son lancement. Ce tableau dit quelle figure ou quelle table chaque config alimente.
+Les scripts qui peuvent lire des faux de test demandent aussi `--stage dev` (faux de développement seulement, sans risque à tout moment) ou `--stage test` (une seule fois, voir [Reproduire](#reproduire)). Les commentaires d'une config sont gelés avec ses résultats : le nom du fichier de résultats contient le hash du texte de la config, donc une config ne se modifie jamais après son lancement. Ce tableau dit quelle figure ou quelle table chaque config alimente.
 
 ## Bibliothèque
 | Module | Contenu |

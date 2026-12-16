@@ -235,7 +235,7 @@ When nothing changes, the realized $\Pmiss$ of Hamming and masked Hamming stays 
 the same print gives 0.25 to 15.5\,\%, another print run 0.0 to 29.9\,\%, another session
 up to 94.5\,\%, and the other printer 99.9 to 100.0\,\% (mask, HPI55 to HPI76).
 
-Redone on 100 originals of the new condition, it returns to 4.7--5.0\,\% on
+With the threshold redone on 100 originals of the new condition, it returns to 4.7--5.0\,\% on
 average on Indigo (85.3 to 89.8\,\% of the draws inside the 90\,\% Beta band). It does not on Scantrust batch, where 100 images are 2
 templates (mean 5.9 to 8.9\,\%).
 Recalibration restores $\Pmiss$, but not always $\Pfa$: with the iPhone codebook and a threshold
@@ -278,7 +278,9 @@ where $P_b \ge 0.5$, outside the mask (Fig.~\ref{fig:twopass}b). The mask accept
 batch, the Hamming distance 61.6\,\% ($\Pmiss$ 6.8 and 5.9\,\%; Wilcoxon, $p = 8.6\times10^{-8}$). A likelihood ratio~\cite{tutt2024provable}
 against the $Q$ predicted for a simulated averaging attacker accepts 4.5\,\% of them
 ($p = 9.8\times10^{-8}$ against Hamming), but 91.3\,\% of the deep+unsharp and
-88.1\,\% of the plain otsu fakes ($\Pmiss$ 6.2\,\% throughout). On Scantrust
+88.1\,\% of the plain otsu fakes ($\Pmiss$ 6.2\,\% throughout).
+
+On Scantrust
 unique no score without fakes accepts more than 4.9\,\% of the fakes ($\Pmiss$ 4.8--5.1\,\%).
 
 \needspace{3\baselineskip}
@@ -393,7 +395,7 @@ We used Claude models (Anthropic).
 \textbf{Research and theory:} literature search, understanding the concepts, and
 scoping the project (what to test in the thesis).
 
-\textbf{Development:} AI helped us implement, debug and optimise the code and draw the
+\textbf{Development:} AI helped us implement, debug and optimize the code and draw the
 figures, and it wrote all the tests. We set the methods, the protocol and the checks, and
 reviewed the code and its results.
 

@@ -89,7 +89,7 @@ Downloads resume where they stopped, and files already present are skipped.
 | `scanner` | Yareta | 2021 Indigo 1x1 base at 2400 dpi: 720 templates, originals from two printers (HPI55, HPI76), four kinds of fakes, estimated templates | 4.6 GB |
 | `variability` | Yareta | 2022 Indigo 1x1 variability, InvercoteG paper: the same templates printed again (10 print runs on HPI55, 3 on HPI76) and the other print sessions of both printers | 29.3 GB |
 
-With the `scantrust` group alone, only the experiments marked **S** in [Experiments](#experiments) run. The others need the three Indigo groups.
+With the `scantrust` group alone, only the experiments marked **S** in [Experiments](#experiments) run. The others need some or all of the Indigo groups (column Data).
 
 ### Scantrust CDP dataset
 https://www.kaggle.com/datasets/scantrust/copy-detection-pattern-dataset
@@ -176,7 +176,7 @@ Run one experiment from the root of the repository:
 ```bash
 python -m experiments.noise_sources --config configs/noise_sources.yaml
 ```
-Scripts that read fakes also take `--stage dev` (development fakes only, safe to run at any time) or `--stage test` (runs once, see [Reproduce](#reproduce)). The comments of a config are frozen with its results: the name of the result file is the hash of the config text, so a config is never edited after its run. This table says which figure or table each config feeds.
+Scripts that can read test fakes also need `--stage dev` (development fakes only, safe to run at any time) or `--stage test` (runs once, see [Reproduce](#reproduce)). The comments of a config are frozen with its results: the name of the result file contains the hash of the config text, so a config is never edited after its run. This table says which figure or table each config feeds.
 
 ## Library
 | Module | Content |

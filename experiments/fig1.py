@@ -34,9 +34,9 @@ NOISE_NAMES = {
 }
 MODELS = (
     ("constant", "constant rate"),
-    ("table_9bits", "3x3 table (BPC)"),
-    ("table_25bits", "5x5 table, back-off"),
-    ("trees_7x7", "7x7 boosted trees"),
+    ("table_9bits", "3\u00d73 table (BPC)"),
+    ("table_25bits", "5\u00d75 table, back-off"),
+    ("trees_7x7", "7\u00d77 boosted trees"),
     ("ceiling", "per-position ceiling"),
 )
 TEST_SETS = (

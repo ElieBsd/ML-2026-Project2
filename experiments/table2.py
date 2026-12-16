@@ -495,7 +495,7 @@ def render(blocks: list, facts: dict, sources: dict) -> str:
         failed, total = facts["cnn_networks"]
         notes += (
             rf" $^{{*}}$No seed left chance level (validation loss above {CHANCE_LOSS:g};"
-            r" $\ln 2 = 0.693$): an optimisation failure, not what a CNN trained with fakes"
+            r" $\ln 2 = 0.693$): an optimization failure, not what a CNN trained with fakes"
             rf" can reach; {failed} of the {total} networks of the run ended there, none was"
             r" retrained."
         )
@@ -530,7 +530,7 @@ def short_note(blocks: list, facts: dict) -> str:
     if has_seeds(blocks):
         note += r" CNN: median of 3 seeds, range over seeds in brackets."
     if facts.get("cnn_networks"):
-        note += r" $^{*}$No seed left chance level: an optimisation failure."
+        note += r" $^{*}$No seed left chance level: an optimization failure."
     note += (
         rf" Not shown: the plain {NOT_SHOWN_ATTACK} attack of Scantrust batch, accepted by the"
         rf" likelihood ratio ({pct(lrt.p_fa[0])}). Complete notes in the appendix."
