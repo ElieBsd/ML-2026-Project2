@@ -70,7 +70,7 @@ We address these three gaps on the data of the thesis
 (Indigo)~\cite{chaban2021ml,chaban2022variability,tutt2025thesis} and on
 Scantrust~\cite{khermaza2021scantrust}, from another group, with an averaging attack.
 (i)~A fifth to a quarter of the flip noise that the $3\times3$ model predicts repeats between
-prints, and a $5\times5$ context recovers about half of it on Indigo
+prints, and a $5\times5$ context recovers nearly half of it on Indigo
 (Fig.~\ref{fig:noise}). (ii)~A threshold set on originals holds only for the capture it
 was set on (Fig.~\ref{fig:transfer}).
 (iii)~At a fixed operating point, the mask fails against averaging and no score is the best
@@ -211,7 +211,7 @@ reproducible part is small on reliable patterns ($\rho = 0.036$ for a flip proba
 below 0.01, about a ninth of its peak), so the mask of the thesis keeps the patterns where
 the model errs least.
 
-A larger context recovers about half of the reproducible part on Indigo
+A larger context recovers nearly half of the reproducible part on Indigo
 (Fig.~\ref{fig:noise}b). A $5\times5$ table backing off to the $3\times3$ codebook for rare
 contexts, fitted on other templates, cuts the log-loss of the $3\times3$ table by 11.7\,\%
 and $\rho$ from 0.246 to 0.138 on 275 held-out templates. The gain carries over to other
@@ -230,7 +230,6 @@ logistic regression 17.5\,\%, boosted trees 20.8\,\%.
     Complete caption in the appendix.}
   \label{fig:transfer}
 \end{figure}
-
 When nothing changes, the realized $\Pmiss$ of Hamming and masked Hamming stays between 2.6 and 9.0\,\% for a target of
 5\,\% (25 Indigo pairs; Fig.~\ref{fig:transfer}). Any change can break it. A new scan of
 the same print gives 0.25 to 15.5\,\%, another print run 0.0 to 29.9\,\%, another session
@@ -261,8 +260,36 @@ are partly confounded.
   \label{fig:twopass}
 \end{figure}}{}
 
-\input{table2}
+The thesis result reproduces at a fixed operating point
+(Table~\ref{tab:detection}). On the iPhone the Hamming distance accepts 58.0\,\% of the
+fakes, the mask 0.3\,\% (realized $\Pmiss$ 5.4 and 4.8\,\%; McNemar,
+$p = 10^{-199}$); the error at the best threshold is 0.78\,\% with one capture, against 0.87\,\% on average over six in the
+thesis. On the Samsung, in the three-capture experiment, the mask accepts 62.0\,\%
+[59.1, 64.8] with one capture ($\Pmiss$ 6.7\,\%), 57.6\,\% [54.6, 60.4] with the three
+pooled by the thesis rule (6.6\,\%), and 0.3\,\% [0.1, 0.9] with the smallest of the
+three distances (6.2\,\%).
 
+An estimate from one print errs where that print errs, so on the iPhone the fake gives
+itself away on reliable patterns, as the two-pass model predicts (Fig.~\ref{fig:twopass}a;
+per-pattern correlation of predicted and observed gaps 0.63 to 0.73).
+Against averaging the mask fails. A vote over 50 prints gets
+reliable patterns right, and the same model predicts that the fake gives itself away
+where $P_b \ge 0.5$, outside the mask (Fig.~\ref{fig:twopass}b). The mask accepts 97.8\,\% of the otsu+unsharp fakes of Scantrust
+batch, the Hamming distance 61.6\,\% ($\Pmiss$ 6.8 and 5.9\,\%; Wilcoxon, $p = 8.6\times10^{-8}$). A likelihood ratio~\cite{tutt2024provable}
+against the $Q$ predicted for a simulated averaging attacker accepts 4.5\,\% of them
+($p = 9.8\times10^{-8}$ against Hamming), but 91.3\,\% of the deep+unsharp and
+88.1\,\% of the plain otsu fakes ($\Pmiss$ 6.2\,\% throughout). On Scantrust
+unique no score without fakes accepts more than 4.9\,\% of the fakes ($\Pmiss$ 4.8--5.1\,\%).
+
+\needspace{3\baselineskip}
+In Table~\ref{tab:detection} the logistic oracle accepts 0.0 to 17.1\,\% of fakes in its
+training condition; on the other phone or Scantrust session 16.1 to 77.0\,\%, on the other
+printer up to 87.2\,\% ($\Pmiss$ 3.7--6.6\,\%). Over all 38 cells of its training condition
+(each training set and fake type), Hamming or the mask still accepts fewer fakes in 4, by at
+most 1.5 points. Seven of the eight paired tests have $p < 10^{-5}$; the eighth (binned
+Mahalanobis against Hamming, otsu+unsharp, $p = 0.031$) fails a Bonferroni correction.
+
+\input{table2}
 \section{Discussion and limitations}
 A threshold derived from the model alone fails: our Gaussian threshold from the BPC
 for the flip count, aimed at $\Pmiss = 5\,\%$, rejects 13.8 to 48.7\,\% of Indigo
@@ -302,8 +329,8 @@ the small producers who cannot recalibrate. We measured both sides on real data.
 derived from the $3\times3$ model alone rejects 13.8 to 48.7\,\% of the originals for a
 target of 5\,\%, even when nothing changes. A conformal threshold carried to another session
 rejects up to 94.5\,\% of them, to another printer up to 100\,\%. The masked Hamming test of
-the thesis accepts 69.4\,\% of the fakes on one phone and 0.3\,\% on the other, and 85.4
-to 97.8\,\% of the fakes made by averaging prints. Severity is high for medicines, and the
+the thesis accepts 69.4\,\% of fakes on one phone, 0.3\,\% on the other and 85.4
+to 97.8\,\% of fakes made by averaging prints ($\Pmiss$ 4.8--6.8\,\%). Severity is high for medicines, and the
 likelihood is high, since a deployment is likely to reuse one threshold across print runs and
 phones. Our evidence is a case study: 3 printers, 7 pairs of sessions, 2 phones.
 
